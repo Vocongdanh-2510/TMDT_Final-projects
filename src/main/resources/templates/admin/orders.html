@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/admin-layout :: head('Quản lý Đơn hàng')}"></head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('orders')}"></aside>
+
+    <main class="admin-main">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">🧾 Quản lý Đơn hàng</h1>
+                <p class="section-sub">Xem chi tiết đơn và cập nhật trạng thái giao hàng</p>
+            </div>
+        </div>
+
+        <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <div class="alert alert-success" th:if="${!#strings.isEmpty(phoneFilter)}"
+             style="display: flex; justify-content: space-between; align-items: center;">
+            <span>Đang xem lịch sử đơn hàng của khách có SĐT: <strong th:text="${phoneFilter}"></strong></span>
+            <a th:href="@{/admin/orders}" class="btn btn-outline btn-sm">Xem tất cả đơn</a>
+        </div>
+
+        <div class="filter-bar">
+            <div class="filter-controls">
+                <a th:href="@{/admin/orders}" class="btn btn-sm"
+                   th:classappend="${selectedStatus == null} ? 'btn-primary' : 'btn-outline'">Tất cả</a>
+                <a th:each="st : ${allStatuses}"
+                   th:href="@{/admin/orders(status=${st})}"
+                   class="btn btn-sm"
+                   th:classappend="${selectedStatus == st} ? 'btn-primary' : 'btn-outline'"
+                   th:text="${st.label}"></a>
+            </div>
+            <span style="font-size: 13px; color: var(--slate-500);">
+                Tổng: <strong th:text="${#lists.size(orders)}">0</strong> đơn hàng
+            </span>
+        </div>
+
+        <div class="card">
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Ngày đặt</th>
+                        <th>Thanh toán</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                        <th>Cập nhật nhanh</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${orders}">
+                        <td>
+                            <a th:href="@{/admin/orders/{id}(id=${o.id})}" style="font-weight: 800; color: var(--green-700);"
+                               th:text="${o.orderCode}"></a>
+                        </td>
+                        <td>
+                            <div style="font-weight: 600;" th:text="${o.customerName}"></div>
+                            <div style="font-size: 12px; color: var(--slate-500);" th:text="${o.customerPhone}"></div>
+                        </td>
+                        <td th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td style="font-size: 13px;" th:text="${o.paymentMethod.name() == 'COD' ? 'COD' : 'Chuyển khoản'}"></td>
+                        <td><strong style="color: var(--orange-600);" th:text="${#numbers.formatInteger(o.totalAmount, 1, 'POINT')} + '₫'"></strong></td>
+                        <td><span class="badge" th:classappend="${o.status.cssClass}" th:text="${o.status.label}"></span></td>
+                        <td>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <form th:action="@{/admin/orders/{id}/status(id=${o.id})}" method="post" style="display: flex; gap: 6px;">
+                                    <input type="hidden" name="returnTo" value="list">
+                                    <select name="status" class="form-select" style="padding: 6px 8px; font-size: 12px;">
+                                        <option th:each="st : ${allStatuses}" th:value="${st}" th:text="${st.label}"
+                                                th:selected="${o.status == st}"></option>
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-sm">Lưu</button>
+                                </form>
+                                <a th:href="@{/admin/orders/{id}(id=${o.id})}" class="btn btn-outline btn-sm">Xem</a>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

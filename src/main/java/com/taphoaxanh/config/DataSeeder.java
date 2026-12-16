@@ -1,0 +1,228 @@
+package com.taphoaxanh.config;
+
+import com.taphoaxanh.model.*;
+import com.taphoaxanh.repository.AdminUserRepository;
+import com.taphoaxanh.repository.CategoryRepository;
+import com.taphoaxanh.repository.CustomerOrderRepository;
+import com.taphoaxanh.repository.ProductRepository;
+import com.taphoaxanh.util.AppUtils;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Component
+public class DataSeeder implements CommandLineRunner {
+
+    private final CategoryRepository categoryRepository;
+    private final ProductRepository productRepository;
+    private final AdminUserRepository adminUserRepository;
+    private final CustomerOrderRepository orderRepository;
+
+    public DataSeeder(CategoryRepository categoryRepository,
+                      ProductRepository productRepository,
+                      AdminUserRepository adminUserRepository,
+                      CustomerOrderRepository orderRepository) {
+        this.categoryRepository = categoryRepository;
+        this.productRepository = productRepository;
+        this.adminUserRepository = adminUserRepository;
+        this.orderRepository = orderRepository;
+    }
+
+    @Override
+    @Transactional
+    public void run(String... args) {
+        seedAdmin();
+        if (categoryRepository.count() == 0) {
+            seedCatalogAndSampleOrders();
+        }
+    }
+
+    private void seedAdmin() {
+        if (adminUserRepository.findByUsername("admin").isEmpty()) {
+            AdminUser admin = new AdminUser("admin", AppUtils.hashPassword("123456"), "Quản Trị Viên");
+            adminUserRepository.save(admin);
+        }
+    }
+
+    private void seedCatalogAndSampleOrders() {
+        Category catDrinks = categoryRepository.save(new Category(
+                "Đồ uống", "do-uong", "🥤",
+                "Nước giải khát, sữa tươi, trà đóng chai và bia chính hãng", 1));
+        Category catDryFood = categoryRepository.save(new Category(
+                "Mì & Thực phẩm khô", "mi-thuc-pham-kho", "🍜",
+                "Mì ăn liền, gạo đặc sản ST25, miến, phở khô tiện lợi", 2));
+        Category catSpices = categoryRepository.save(new Category(
+                "Gia vị & Dầu ăn", "gia-vi-dau-an", "🧂",
+                "Nước mắm, dầu ăn, hạt nêm, tương ớt cho bữa cơm ngon", 3));
+        Category catSnacks = categoryRepository.save(new Category(
+                "Bánh kẹo & Ăn vặt", "banh-keo-an-vat", "🍪",
+                "Bánh bông lan, bánh quy, snack giòn rụm và kẹo ngọt", 4));
+        Category catHousehold = categoryRepository.save(new Category(
+                "Nhu yếu phẩm & Gia dụng", "nhu-yeu-pham-gia-dung", "🧴",
+                "Nước giặt, nước rửa chén, giấy vệ sinh và chăm sóc cá nhân", 5));
+
+        List<Product> products = List.of(
+                // 1. Đồ uống
+                buildProduct("Coca-Cola Nguyên Bản Lon 320ml", "coca-cola-lon-320ml",
+                        10500, 12000L, "lon", 120, "/images/products/coca-cola-lon-320ml.svg",
+                        "Nước giải khát có gas Coca-Cola vị nguyên bản sảng khoái, ngon hơn khi uống lạnh. Phù hợp cho mọi bữa ăn gia đình và tiệc tùng.",
+                        true, catDrinks),
+                buildProduct("Sữa Tươi Vinamilk 100% Ít Đường (Lốc 4x180ml)", "sua-tuoi-vinamilk-loc-4",
+                        34000, 38000L, "lốc", 65, "/images/products/sua-tuoi-vinamilk-loc-4.svg",
+                        "Sữa tươi tiệt trùng Vinamilk 100% từ sữa bò tươi nguyên chất, giàu canxi và vitamin D3 giúp xương chắc khỏe mỗi ngày.",
+                        true, catDrinks),
+                buildProduct("Trà Xanh Không Độ Vị Chanh Chai 455ml", "tra-xanh-khong-do-455ml",
+                        10000, null, "chai", 85, "/images/products/tra-xanh-khong-do-455ml.svg",
+                        "Chiết xuất từ lá trà xanh Thái Nguyên giàu EGCG kết hợp vị chanh tươi thanh mát, giúp giải nhiệt và giảm căng thẳng.",
+                        false, catDrinks),
+                buildProduct("Nước Tăng Lực Red Bull Lon 250ml", "red-bull-lon-250ml",
+                        13500, 15000L, "lon", 9, "/images/products/red-bull-lon-250ml.svg",
+                        "Nước tăng lực Red Bull Bò Húc bổ sung Vitamin B3, B5, B6, B12 và Taurine giúp tỉnh táo, nạp nhanh năng lượng.",
+                        false, catDrinks),
+
+                // 2. Mì & Thực phẩm khô
+                buildProduct("Mì Hảo Hảo Tôm Chua Cay Gói 75g", "mi-hao-hao-tom-chua-cay",
+                        4500, 5000L, "gói", 250, "/images/products/mi-hao-hao-tom-chua-cay.svg",
+                        "Hương vị mì tôm chua cay quốc dân từ Acecook Việt Nam với sợi mì dai ngon và gói súp đậm đà thơm lừng.",
+                        true, catDryFood),
+                buildProduct("Gạo ST25 Ông Cua Đặc Sản Sóc Trăng Túi 5kg", "gao-st25-tui-5kg",
+                        185000, 205000L, "túi 5kg", 24, "/images/products/gao-st25-tui-5kg.svg",
+                        "Gạo thơm ngon nhất thế giới ST25 hạt dài trắng trong, nấu cơm dẻo mềm, thơm mùi lá dứa tự nhiên, để nguội vẫn ngon.",
+                        true, catDryFood),
+                buildProduct("Phở Bò Cung Đình Hà Nội Gói 68g", "pho-bo-cung-dinh",
+                        9500, null, "gói", 70, "/images/products/pho-bo-cung-dinh.svg",
+                        "Sợi phở mềm mượt như phở tươi kết hợp nước dùng xương hầm đậm vị phở bò truyền thống Hà Nội.",
+                        false, catDryFood),
+                buildProduct("Miến Dong Phú Hương Sườn Heo Gói 55g", "mien-dong-phu-huong",
+                        11000, null, "gói", 48, "/images/products/mien-dong-phu-huong.svg",
+                        "Sợi miến dai ngon làm từ tinh bột đậu xanh, vị sườn heo thanh ngọt ít béo, thích hợp bữa sáng nhanh gọn.",
+                        false, catDryFood),
+
+                // 3. Gia vị & Dầu ăn
+                buildProduct("Nước Mắm Nam Ngư Đệ Nhị Chai 900ml", "nuoc-mam-nam-ngu-900ml",
+                        29000, 33000L, "chai", 55, "/images/products/nuoc-mam-nam-ngu-900ml.svg",
+                        "Nước mắm Nam Ngư cốt cá cơm thơm ngon đậm đà, vị hài hòa dùng để chấm trực tiếp hoặc nêm nếm món kho, món xào.",
+                        true, catSpices),
+                buildProduct("Dầu Ăn Neptune Light Chai 1 Lít", "dau-an-neptune-1l",
+                        59000, 65000L, "chai", 42, "/images/products/dau-an-neptune-1l.svg",
+                        "Dầu thực vật cao cấp Neptune Light kết hợp dầu gạo lứt, dầu đậu nành và dầu hướng dương, tốt cho tim mạch, chiên xào giòn ngon.",
+                        true, catSpices),
+                buildProduct("Hạt Nêm Knorr Thịt Thăn Xương Ống Gói 400g", "hat-nem-knorr-400g",
+                        38000, null, "gói", 60, "/images/products/hat-nem-knorr-400g.svg",
+                        "Hạt nêm chiết xuất từ thịt thăn, xương ống và tủy hầm nhiều giờ, cho nước dùng trong ngọt tự nhiên.",
+                        false, catSpices),
+                buildProduct("Tương Ớt Chin-su Cay Đậm Đà Chai 250g", "tuong-ot-chinsu-250g",
+                        14500, 16000L, "chai", 7, "/images/products/tuong-ot-chinsu-250g.svg",
+                        "Tương ớt Chin-su làm từ ớt chín đỏ tự nhiên xay nhuyễn cùng tỏi thơm, vị cay nồng kích thích vị giác cho mọi món chiên nướng.",
+                        false, catSpices),
+
+                // 4. Bánh kẹo & Ăn vặt
+                buildProduct("Bánh Choco-Pie Orion Hộp 12 Cái (396g)", "banh-chocopie-orion-12",
+                        56000, 62000L, "hộp", 35, "/images/products/banh-chocopie-orion-12.svg",
+                        "Bánh bông lan phủ sô-cô-la đậm vị cùng lớp nhân marshmallow dẻo mềm thơm ngon, món quà yêu thích của cả gia đình.",
+                        true, catSnacks),
+                buildProduct("Bánh Quy Sữa Cosy Marie Gói 240g", "banh-quy-cosy-marie",
+                        24000, null, "gói", 44, "/images/products/banh-quy-cosy-marie.svg",
+                        "Bánh quy giòn tan vị sữa béo nhẹ, giàu dinh dưỡng, rất ngon khi ăn kèm sữa tươi hoặc trà nóng buổi chiều.",
+                        false, catSnacks),
+                buildProduct("Snack Khoai Tây O'Star Vị Tảo Biển Gói 90g", "snack-ostar-tao-bien",
+                        21000, 24000L, "gói", 52, "/images/products/snack-ostar-tao-bien.svg",
+                        "Làm từ 100% khoai tây tươi cắt lát mỏng chiên giòn rụm, phủ gia vị tảo biển thơm mặn hài hòa.",
+                        false, catSnacks),
+                buildProduct("Kẹo Dẻo Chupa Chups Sour Bites Gói 56g", "keo-deo-chupa-chups",
+                        15000, null, "gói", 38, "/images/products/keo-deo-chupa-chups.svg",
+                        "Kẹo dẻo nhiều màu sắc vị trái cây chua ngọt vui nhộn, mềm dai hấp dẫn cho bé và các tín đồ ăn vặt.",
+                        false, catSnacks),
+
+                // 5. Nhu yếu phẩm & Gia dụng
+                buildProduct("Nước Giặt OMO Matic Cửa Trước Túi 3.6kg", "nuoc-giat-omo-matic-3-6kg",
+                        189000, 219000L, "túi", 18, "/images/products/nuoc-giat-omo-matic-3-6kg.svg",
+                        "Công nghệ xoáy bay vết bẩn cứng đầu chỉ sau 1 lần giặt, lưu hương bền lâu, bảo vệ sợi vải và an toàn cho máy giặt cửa trước.",
+                        true, catHousehold),
+                buildProduct("Nước Rửa Chén Sunlight Chanh 100 Chai 750g", "nuoc-rua-chen-sunlight-750g",
+                        28000, 32000L, "chai", 64, "/images/products/nuoc-rua-chen-sunlight-750g.svg",
+                        "Chiết xuất chanh tươi đánh bay dầu mỡ nhanh gấp 5 lần, khử mùi tanh hiệu quả và dịu nhẹ với da tay.",
+                        false, catHousehold),
+                buildProduct("Giấy Vệ Sinh Pulppy 2 Lớp Lốc 10 Cuộn", "giay-ve-sinh-pulppy-10",
+                        82000, 90000L, "lốc", 6, "/images/products/giay-ve-sinh-pulppy-10.svg",
+                        "100% bột giấy nguyên chất mềm mịn, dai và thấm hút tốt, không hóa chất tẩy trắng độc hại, an toàn cho cả gia đình.",
+                        false, catHousehold),
+                buildProduct("Kem Đánh Răng P/S Bảo Vệ 123 Tuýp 230g", "kem-danh-rang-ps-230g",
+                        35000, null, "tuýp", 50, "/images/products/kem-danh-rang-ps-230g.svg",
+                        "Ngừa sâu răng vượt trội, bảo vệ men răng chắc khỏe và mang lại hơi thở thơm mát dài lâu với tinh chất bạc hà.",
+                        false, catHousehold)
+        );
+
+        List<Product> savedProducts = productRepository.saveAll(products);
+
+        // Seed 2 sample orders so Admin dashboard & Order tracking have live data immediately
+        Product haoHao = savedProducts.get(4);
+        Product gaoST25 = savedProducts.get(5);
+        Product namNgu = savedProducts.get(8);
+        Product vinamilk = savedProducts.get(1);
+
+        CustomerOrder completedOrder = new CustomerOrder();
+        completedOrder.setOrderCode("THX-20261215-1001");
+        completedOrder.setCustomerName("Nguyễn Minh Tuấn");
+        completedOrder.setCustomerPhone("0901234567");
+        completedOrder.setCustomerAddress("124 Lê Lợi, Phường Bến Thành, Quận 1, TP.HCM");
+        completedOrder.setNote("Giao giờ hành chính giúp mình nhé");
+        completedOrder.setPaymentMethod(PaymentMethod.COD);
+        completedOrder.setStatus(OrderStatus.COMPLETED);
+        completedOrder.setCreatedAt(LocalDateTime.now().minusDays(1));
+        completedOrder.setUpdatedAt(LocalDateTime.now().minusHours(12));
+        addOrderItem(completedOrder, gaoST25, 1);
+        addOrderItem(completedOrder, namNgu, 2);
+        addOrderItem(completedOrder, haoHao, 10);
+        completedOrder.setTotalAmount(completedOrder.getItems().stream().mapToLong(OrderItem::getSubtotal).sum());
+        orderRepository.save(completedOrder);
+
+        CustomerOrder pendingOrder = new CustomerOrder();
+        pendingOrder.setOrderCode("THX-20261216-1002");
+        pendingOrder.setCustomerName("Trần Thị Lan Anh");
+        pendingOrder.setCustomerPhone("0918765432");
+        pendingOrder.setCustomerAddress("45 Nguyễn Văn Cừ, Quận 5, TP.HCM");
+        pendingOrder.setNote("Gọi điện trước khi giao 15 phút");
+        pendingOrder.setPaymentMethod(PaymentMethod.BANK_TRANSFER);
+        pendingOrder.setStatus(OrderStatus.PENDING);
+        pendingOrder.setCreatedAt(LocalDateTime.now().minusHours(2));
+        pendingOrder.setUpdatedAt(LocalDateTime.now().minusHours(2));
+        addOrderItem(pendingOrder, vinamilk, 2);
+        addOrderItem(pendingOrder, haoHao, 5);
+        pendingOrder.setTotalAmount(pendingOrder.getItems().stream().mapToLong(OrderItem::getSubtotal).sum());
+        orderRepository.save(pendingOrder);
+    }
+
+    private Product buildProduct(String name, String slug, long price, Long originalPrice,
+                                 String unit, int stock, String imageUrl, String description,
+                                 boolean featured, Category category) {
+        Product p = new Product();
+        p.setName(name);
+        p.setSlug(slug);
+        p.setPrice(price);
+        p.setOriginalPrice(originalPrice);
+        p.setUnit(unit);
+        p.setStock(stock);
+        p.setImageUrl(imageUrl);
+        p.setDescription(description);
+        p.setFeatured(featured);
+        p.setActive(true);
+        p.setCategory(category);
+        return p;
+    }
+
+    private void addOrderItem(CustomerOrder order, Product product, int qty) {
+        OrderItem item = new OrderItem();
+        item.setProduct(product);
+        item.setProductName(product.getName());
+        item.setProductUnit(product.getUnit());
+        item.setProductImage(product.getImageUrl());
+        item.setUnitPrice(product.getPrice());
+        item.setQuantity(qty);
+        item.setSubtotal(product.getPrice() * qty);
+        order.addItem(item);
+    }
+}

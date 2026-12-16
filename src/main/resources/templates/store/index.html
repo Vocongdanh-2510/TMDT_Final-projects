@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/store-layout :: head('Trang chủ - Siêu thị tạp hóa online')}"></head>
+<body>
+
+<div th:replace="~{fragments/store-layout :: header}"></div>
+
+<main>
+    <!-- Hero Promo Banner -->
+    <section class="hero-section" th:if="${!isFiltering}">
+        <div class="container">
+            <div class="hero-card">
+                <div>
+                    <span class="hero-tag">🔥 Siêu Sale Tạp Hóa Cuối Tuần • Giảm đến 15%</span>
+                    <h1 class="hero-title">Đi chợ tạp hóa tại nhà — Giá bình ổn, giao tận cửa!</h1>
+                    <p class="hero-subtitle">
+                        Đầy đủ mì gói, gạo đặc sản ST25, gia vị nấu ăn, đồ uống giải khát và nhu yếu phẩm chính hãng cho mọi gia đình Việt.
+                    </p>
+                    <div class="hero-cta-row">
+                        <a href="#catalog" class="btn btn-orange">Mua sắm ngay →</a>
+                        <a th:href="@{/orders/track}" class="btn btn-white">Tra cứu đơn hàng</a>
+                    </div>
+                </div>
+                <div class="hero-perks">
+                    <div class="perk-box">
+                        <div class="perk-emoji">⚡</div>
+                        <strong>Giao nhanh 2 giờ</strong>
+                        <span>Nội thành giao tận nơi</span>
+                    </div>
+                    <div class="perk-box">
+                        <div class="perk-emoji">✅</div>
+                        <strong>100% Chính hãng</strong>
+                        <span>Date mới mỗi ngày</span>
+                    </div>
+                    <div class="perk-box">
+                        <div class="perk-emoji">💰</div>
+                        <strong>Giá tốt tiết kiệm</strong>
+                        <span>Nhiều combo khuyến mãi</span>
+                    </div>
+                    <div class="perk-box">
+                        <div class="perk-emoji">💳</div>
+                        <strong>COD & Chuyển khoản</strong>
+                        <span>Kiểm hàng trước khi trả</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container" style="padding-top: 10px;" th:if="${errorMessage}">
+        <div class="alert alert-error" th:text="${errorMessage}"></div>
+    </div>
+
+    <!-- Categories -->
+    <section class="section">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">🏷️ Danh mục hàng hóa</h2>
+                    <p class="section-sub">Chọn nhanh nhóm sản phẩm bạn cần mua hôm nay</p>
+                </div>
+                <a th:href="@{/}" class="btn btn-outline btn-sm" th:if="${selectedCategoryId != null}">Xem tất cả</a>
+            </div>
+            <div class="category-strip">
+                <a th:href="@{/(keyword=${keyword}, sort=${selectedSort})}"
+                   class="category-card" th:classappend="${selectedCategoryId == null} ? 'active'">
+                    <div class="category-icon">✨</div>
+                    <div>
+                        <strong>Tất cả sản phẩm</strong>
+                        <span>Đầy đủ mặt hàng</span>
+                    </div>
+                </a>
+                <a th:each="cat : ${categories}"
+                   th:href="@{/(categoryId=${cat.id}, keyword=${keyword}, sort=${selectedSort})}"
+                   class="category-card"
+                   th:classappend="${selectedCategoryId != null and selectedCategoryId == cat.id} ? 'active'">
+                    <div class="category-icon" th:text="${cat.icon}">🛒</div>
+                    <div>
+                        <strong th:text="${cat.name}">Danh mục</strong>
+                        <span th:text="${#strings.abbreviate(cat.description, 28)}">Mô tả</span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Products (only when not filtering) -->
+    <section class="section" th:if="${!isFiltering and !#lists.isEmpty(featuredProducts)}" style="padding-top: 4px;">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">⭐ Sản phẩm nổi bật bán chạy</h2>
+                    <p class="section-sub">Những mặt hàng được các gia đình Việt đặt mua nhiều nhất</p>
+                </div>
+            </div>
+            <div class="product-grid">
+                <div class="product-card" th:each="p : ${featuredProducts}">
+                    <a th:href="@{/product/{id}(id=${p.id})}" class="product-thumb">
+                        <span class="discount-tag" th:if="${p.discountPercent > 0}"
+                              th:text="'-' + ${p.discountPercent} + '%'">-10%</span>
+                        <span class="stock-tag stock-out" th:if="${p.outOfStock}">Hết hàng</span>
+                        <span class="stock-tag stock-low" th:if="${p.lowStock}"
+                              th:text="'Còn ' + ${p.stock}">Còn ít</span>
+                        <img th:src="${p.imageUrl}" th:alt="${p.name}">
+                    </a>
+                    <div class="product-body">
+                        <div class="product-cat" th:text="${p.category.name}">Danh mục</div>
+                        <a th:href="@{/product/{id}(id=${p.id})}" class="product-name" th:text="${p.name}">Tên SP</a>
+                        <div class="product-price-row">
+                            <span class="price-current"
+                                  th:text="${#numbers.formatInteger(p.price, 1, 'POINT')} + '₫'">0₫</span>
+                            <span class="price-unit" th:text="'/' + ${p.unit}">/gói</span>
+                            <span class="price-old" th:if="${p.originalPrice != null}"
+                                  th:text="${#numbers.formatInteger(p.originalPrice, 1, 'POINT')} + '₫'"></span>
+                        </div>
+                        <div class="product-footer">
+                            <button type="button" class="btn btn-primary"
+                                    th:disabled="${p.outOfStock}"
+                                    th:attr="onclick='addToCart(' + ${p.id} + ', 1)'">
+                                <span th:text="${p.outOfStock} ? 'Tạm hết' : '+ Thêm vào giỏ'">+ Thêm vào giỏ</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Full Catalog with Search, Filter, Sort -->
+    <section class="section" id="catalog">
+        <div class="container">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">
+                        <span th:if="${selectedCategory != null}" th:text="${selectedCategory.icon} + ' ' + ${selectedCategory.name}">Danh mục</span>
+                        <span th:if="${selectedCategory == null}">🛍️ Tất cả sản phẩm tạp hóa</span>
+                    </h2>
+                    <p class="section-sub">
+                        Hiển thị <strong th:text="${#lists.size(products)}">0</strong> sản phẩm
+                        <span th:if="${!#strings.isEmpty(keyword)}"> cho từ khóa "<strong th:text="${keyword}"></strong>"</span>
+                    </p>
+                </div>
+            </div>
+
+            <form class="filter-bar" th:action="@{/}" method="get">
+                <div class="filter-controls">
+                    <input type="text" class="form-input" name="keyword" th:value="${keyword}"
+                           placeholder="Lọc theo tên sản phẩm..." style="min-width: 220px;">
+                    <select class="form-select" name="categoryId" onchange="this.form.submit()">
+                        <option value="">Tất cả danh mục</option>
+                        <option th:each="cat : ${categories}"
+                                th:value="${cat.id}"
+                                th:text="${cat.icon} + ' ' + ${cat.name}"
+                                th:selected="${selectedCategoryId != null and selectedCategoryId == cat.id}"></option>
+                    </select>
+                    <select class="form-select" name="sort" onchange="this.form.submit()">
+                        <option value="featured" th:selected="${selectedSort == 'featured'}">Sắp xếp: Nổi bật</option>
+                        <option value="price_asc" th:selected="${selectedSort == 'price_asc'}">Giá: Thấp đến Cao</option>
+                        <option value="price_desc" th:selected="${selectedSort == 'price_desc'}">Giá: Cao đến Thấp</option>
+                        <option value="name_asc" th:selected="${selectedSort == 'name_asc'}">Tên: A → Z</option>
+                        <option value="newest" th:selected="${selectedSort == 'newest'}">Mới nhất</option>
+                    </select>
+                </div>
+                <div class="filter-controls">
+                    <button type="submit" class="btn btn-primary btn-sm">Áp dụng</button>
+                    <a th:href="@{/}" class="btn btn-outline btn-sm" th:if="${isFiltering}">Xóa bộ lọc</a>
+                </div>
+            </form>
+
+            <div class="card" th:if="${#lists.isEmpty(products)}" style="text-align: center; padding: 48px 20px;">
+                <div style="font-size: 42px; margin-bottom: 10px;">🔍</div>
+                <h3 style="margin-bottom: 6px;">Không tìm thấy sản phẩm phù hợp</h3>
+                <p style="color: var(--slate-500); margin-bottom: 18px;">Hãy thử tìm với từ khóa khác hoặc xem toàn bộ danh mục của Tạp Hóa Xanh.</p>
+                <a th:href="@{/}" class="btn btn-primary">Xem tất cả sản phẩm</a>
+            </div>
+
+            <div class="product-grid" th:if="${!#lists.isEmpty(products)}">
+                <div class="product-card" th:each="p : ${products}">
+                    <a th:href="@{/product/{id}(id=${p.id})}" class="product-thumb">
+                        <span class="discount-tag" th:if="${p.discountPercent > 0}"
+                              th:text="'-' + ${p.discountPercent} + '%'">-10%</span>
+                        <span class="stock-tag stock-out" th:if="${p.outOfStock}">Hết hàng</span>
+                        <span class="stock-tag stock-low" th:if="${p.lowStock}"
+                              th:text="'Còn ' + ${p.stock}">Còn ít</span>
+                        <img th:src="${p.imageUrl}" th:alt="${p.name}">
+                    </a>
+                    <div class="product-body">
+                        <div class="product-cat" th:text="${p.category.name}">Danh mục</div>
+                        <a th:href="@{/product/{id}(id=${p.id})}" class="product-name" th:text="${p.name}">Tên SP</a>
+                        <div class="product-price-row">
+                            <span class="price-current"
+                                  th:text="${#numbers.formatInteger(p.price, 1, 'POINT')} + '₫'">0₫</span>
+                            <span class="price-unit" th:text="'/' + ${p.unit}">/gói</span>
+                            <span class="price-old" th:if="${p.originalPrice != null}"
+                                  th:text="${#numbers.formatInteger(p.originalPrice, 1, 'POINT')} + '₫'"></span>
+                        </div>
+                        <div class="product-footer">
+                            <button type="button" class="btn btn-primary"
+                                    th:disabled="${p.outOfStock}"
+                                    th:attr="onclick='addToCart(' + ${p.id} + ', 1)'">
+                                <span th:text="${p.outOfStock} ? 'Tạm hết' : '+ Thêm vào giỏ'">+ Thêm vào giỏ</span>
+                            </button>
+                            <a th:href="@{/product/{id}(id=${p.id})}" class="btn btn-outline" style="flex: 0 0 auto;">Xem</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/store-layout :: footer}"></div>
+
+</body>
+</html>

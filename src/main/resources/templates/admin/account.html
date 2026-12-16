@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/admin-layout :: head('Tài khoản Quản trị')}"></head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('account')}"></aside>
+
+    <main class="admin-main">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">🔐 Tài khoản Quản trị viên</h1>
+                <p class="section-sub">Quản lý thông tin đăng nhập và đổi mật khẩu bảo mật</p>
+            </div>
+        </div>
+
+        <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <div class="two-col-layout" style="max-width: 920px;">
+            <div class="card">
+                <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 16px;">Đổi mật khẩu quản trị</h3>
+                <form th:action="@{/admin/account/password}" method="post">
+                    <div class="form-group">
+                        <label for="currentPassword">Mật khẩu hiện tại *</label>
+                        <input type="password" id="currentPassword" name="currentPassword" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword">Mật khẩu mới (tối thiểu 6 ký tự) *</label>
+                        <input type="password" id="newPassword" name="newPassword" class="form-input" minlength="6" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword">Nhập lại mật khẩu mới *</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword" class="form-input" minlength="6" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">🔑 Cập nhật mật khẩu</button>
+                </form>
+            </div>
+
+            <div class="card" th:if="${adminUser != null}">
+                <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 14px;">Thông tin tài khoản</h3>
+                <div class="summary-line">
+                    <span>Tên hiển thị</span>
+                    <strong th:text="${adminUser.fullName}">Quản Trị Viên</strong>
+                </div>
+                <div class="summary-line">
+                    <span>Tên đăng nhập</span>
+                    <strong th:text="${adminUser.username}">admin</strong>
+                </div>
+                <div class="summary-line">
+                    <span>Vai trò</span>
+                    <span class="badge badge-completed">Quản trị viên (Admin)</span>
+                </div>
+                <div style="margin-top: 16px; padding: 12px; background: var(--slate-100); border-radius: 10px; font-size: 13px; color: var(--slate-600);">
+                    Mật khẩu được mã hóa bằng thuật toán <strong>SHA-256 + Salt</strong> trước khi lưu vào cơ sở dữ liệu H2.
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

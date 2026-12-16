@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/store-layout :: head('Đặt hàng thành công')}"></head>
+<body>
+
+<div th:replace="~{fragments/store-layout :: header}"></div>
+
+<main class="section">
+    <div class="container" style="max-width: 760px;">
+        <div class="card" style="text-align: center; padding: 36px 28px;">
+            <div style="font-size: 56px; margin-bottom: 10px;">🎉</div>
+            <h1 style="font-size: 26px; font-weight: 800; color: var(--green-700); margin-bottom: 8px;">
+                Đặt hàng thành công!
+            </h1>
+            <p style="color: var(--slate-600); margin-bottom: 18px;">
+                Cảm ơn <strong th:text="${order.customerName}">quý khách</strong> đã mua sắm tại Tạp Hóa Xanh.
+                Đơn hàng của bạn đã được tiếp nhận và tồn kho đã được cập nhật.
+            </p>
+
+            <div style="display: inline-block; background: var(--green-50); border: 1.5px dashed var(--green-600); padding: 12px 24px; border-radius: 12px; margin-bottom: 24px;">
+                <div style="font-size: 12px; color: var(--slate-500);">MÃ ĐƠN HÀNG CỦA BẠN</div>
+                <div style="font-size: 22px; font-weight: 800; color: var(--green-700); letter-spacing: 0.04em;"
+                     th:text="${order.orderCode}">THX-0000</div>
+            </div>
+
+            <div style="text-align: left; border-top: 1px solid var(--slate-200); padding-top: 20px; margin-bottom: 22px;">
+                <div class="summary-line">
+                    <span>Người nhận</span>
+                    <strong th:text="${order.customerName} + ' (' + ${order.customerPhone} + ')'"></strong>
+                </div>
+                <div class="summary-line">
+                    <span>Địa chỉ giao hàng</span>
+                    <strong th:text="${order.customerAddress}" style="text-align: right; max-width: 65%;"></strong>
+                </div>
+                <div class="summary-line">
+                    <span>Thanh toán</span>
+                    <strong th:text="${order.paymentMethod.label}"></strong>
+                </div>
+                <div class="summary-line">
+                    <span>Trạng thái</span>
+                    <span class="badge" th:classappend="${order.status.cssClass}" th:text="${order.status.label}"></span>
+                </div>
+
+                <h4 style="margin: 18px 0 10px;">Chi tiết sản phẩm</h4>
+                <div th:each="item : ${order.items}"
+                     style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--slate-100); font-size: 14px;">
+                    <span>
+                        <strong th:text="${item.productName}"></strong>
+                        × <span th:text="${item.quantity} + ' ' + ${item.productUnit}"></span>
+                    </span>
+                    <strong th:text="${#numbers.formatInteger(item.subtotal, 1, 'POINT')} + '₫'"></strong>
+                </div>
+
+                <div class="summary-total">
+                    <span>Tổng thanh toán</span>
+                    <span th:text="${#numbers.formatInteger(order.totalAmount, 1, 'POINT')} + '₫'"></span>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+                <a th:href="@{/orders/track(query=${order.orderCode})}" class="btn btn-primary">📦 Theo dõi đơn hàng</a>
+                <a th:href="@{/}" class="btn btn-outline">🏠 Tiếp tục mua sắm</a>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/store-layout :: footer}"></div>
+
+</body>
+</html>

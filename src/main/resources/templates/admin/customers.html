@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/admin-layout :: head('Quản lý Khách hàng')}"></head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('customers')}"></aside>
+
+    <main class="admin-main">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">👥 Quản lý Khách hàng</h1>
+                <p class="section-sub">Thống kê danh sách khách hàng đã đặt mua, số đơn hàng và tổng chi tiêu</p>
+            </div>
+        </div>
+
+        <form class="filter-bar" th:action="@{/admin/customers}" method="get">
+            <div class="filter-controls">
+                <input type="text" name="keyword" th:value="${keyword}" class="form-input"
+                       placeholder="Tìm theo tên hoặc số điện thoại..." style="min-width: 260px;">
+                <button type="submit" class="btn btn-primary btn-sm">Tìm kiếm</button>
+                <a th:href="@{/admin/customers}" class="btn btn-outline btn-sm" th:if="${!#strings.isEmpty(keyword)}">Đặt lại</a>
+            </div>
+            <span style="font-size: 13px; color: var(--slate-500);">
+                Tổng: <strong th:text="${#lists.size(customers)}">0</strong> khách hàng
+            </span>
+        </form>
+
+        <div class="card">
+            <p th:if="${#lists.isEmpty(customers)}" style="color: var(--slate-500); text-align: center; padding: 24px 0;">
+                Chưa có dữ liệu khách hàng phù hợp.
+            </p>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(customers)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Khách hàng</th>
+                        <th>Số điện thoại</th>
+                        <th>Địa chỉ gần nhất</th>
+                        <th>Số đơn</th>
+                        <th>Tổng chi tiêu</th>
+                        <th>Đặt gần nhất</th>
+                        <th>Lịch sử</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${customers}">
+                        <td><strong th:text="${c.customerName}"></strong></td>
+                        <td th:text="${c.customerPhone}"></td>
+                        <td style="max-width: 260px; font-size: 13px; color: var(--slate-600);" th:text="${c.latestAddress}"></td>
+                        <td><span class="badge badge-shipping" th:text="${c.orderCount} + ' đơn'"></span></td>
+                        <td><strong style="color: var(--green-700);" th:text="${#numbers.formatInteger(c.totalSpent, 1, 'POINT')} + '₫'"></strong></td>
+                        <td style="font-size: 13px;" th:text="${#temporals.format(c.lastOrderAt, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td>
+                            <a th:href="@{/admin/orders(phone=${c.customerPhone})}" class="btn btn-outline btn-sm">Xem đơn</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

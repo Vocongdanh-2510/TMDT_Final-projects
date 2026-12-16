@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/admin-layout :: head('Tổng quan Quản trị')}"></head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('dashboard')}"></aside>
+
+    <main class="admin-main">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">📊 Tổng quan cửa hàng</h1>
+                <p class="section-sub">Thống kê nhanh doanh thu, đơn hàng mới và cảnh báo tồn kho</p>
+            </div>
+            <a th:href="@{/admin/products/new}" class="btn btn-primary">+ Thêm sản phẩm mới</a>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card stat-green">
+                <div class="stat-label">Doanh thu đã hoàn thành</div>
+                <div class="stat-value" th:text="${#numbers.formatInteger(completedRevenue, 1, 'POINT')} + '₫'">0₫</div>
+                <div style="font-size: 12px; color: var(--slate-500); margin-top: 4px;"
+                     th:text="'Tổng giá trị đơn hợp lệ: ' + ${#numbers.formatInteger(activeRevenue, 1, 'POINT')} + '₫'"></div>
+            </div>
+            <div class="stat-card stat-orange">
+                <div class="stat-label">Đơn hàng mới (Chờ xác nhận)</div>
+                <div class="stat-value" th:text="${pendingOrders}">0</div>
+                <div style="font-size: 12px; color: var(--slate-500); margin-top: 4px;"
+                     th:text="'Tổng số đơn hàng: ' + ${totalOrders}"></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Tổng mặt hàng đang quản lý</div>
+                <div class="stat-value" th:text="${totalProducts}">0</div>
+                <div style="font-size: 12px; color: var(--slate-500); margin-top: 4px;">Đa dạng 5+ nhóm tạp hóa</div>
+            </div>
+            <div class="stat-card stat-red">
+                <div class="stat-label">⚠️ Cảnh báo hàng sắp hết (≤ 10)</div>
+                <div class="stat-value" th:text="${lowStockCount}">0</div>
+                <div style="font-size: 12px; color: var(--slate-500); margin-top: 4px;">Cần nhập thêm hàng sớm</div>
+            </div>
+        </div>
+
+        <!-- Low Stock Alert Table -->
+        <div class="card" style="margin-bottom: 24px;">
+            <div class="section-header" style="margin-bottom: 12px;">
+                <h2 style="font-size: 17px; font-weight: 800; color: var(--red-600);">⚠️ Cảnh báo sản phẩm sắp hết hàng</h2>
+                <a th:href="@{/admin/products}" class="btn btn-outline btn-sm">Quản lý kho</a>
+            </div>
+            <p th:if="${#lists.isEmpty(lowStockProducts)}" style="color: var(--green-700); font-weight: 600;">
+                ✅ Tuyệt vời! Tất cả sản phẩm đều còn tồn kho dồi dào.
+            </p>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(lowStockProducts)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th>Giá bán</th>
+                        <th>Tồn kho hiện tại</th>
+                        <th>Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${lowStockProducts}">
+                        <td><strong th:text="${p.name}"></strong></td>
+                        <td th:text="${p.category.name}"></td>
+                        <td th:text="${#numbers.formatInteger(p.price, 1, 'POINT')} + '₫/' + ${p.unit}"></td>
+                        <td>
+                            <span class="badge" th:classappend="${p.stock == 0} ? 'badge-cancelled' : 'badge-pending'"
+                                  th:text="${p.stock} + ' ' + ${p.unit}"></span>
+                        </td>
+                        <td>
+                            <a th:href="@{/admin/products/{id}/edit(id=${p.id})}" class="btn btn-primary btn-sm">Nhập thêm</a>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="card">
+            <div class="section-header" style="margin-bottom: 12px;">
+                <h2 style="font-size: 17px; font-weight: 800;">🧾 Đơn hàng gần đây</h2>
+                <a th:href="@{/admin/orders}" class="btn btn-outline btn-sm">Xem tất cả đơn</a>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Ngày đặt</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${recentOrders}">
+                        <td><strong th:text="${o.orderCode}"></strong></td>
+                        <td>
+                            <div th:text="${o.customerName}" style="font-weight: 600;"></div>
+                            <div th:text="${o.customerPhone}" style="font-size: 12px; color: var(--slate-500);"></div>
+                        </td>
+                        <td th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td><strong style="color: var(--orange-600);" th:text="${#numbers.formatInteger(o.totalAmount, 1, 'POINT')} + '₫'"></strong></td>
+                        <td><span class="badge" th:classappend="${o.status.cssClass}" th:text="${o.status.label}"></span></td>
+                        <td><a th:href="@{/admin/orders/{id}(id=${o.id})}" class="btn btn-outline btn-sm">Xử lý</a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/admin-layout :: head(${isEdit} ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm mới')}"></head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('products')}"></aside>
+
+    <main class="admin-main">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title" th:text="${isEdit} ? '✏️ Chỉnh sửa sản phẩm' : '➕ Thêm sản phẩm mới'">Sản phẩm</h1>
+                <p class="section-sub">Cập nhật thông tin giá bán, đơn vị tính, tồn kho và tải ảnh minh họa từ máy</p>
+            </div>
+            <a th:href="@{/admin/products}" class="btn btn-outline btn-sm">← Quay lại danh sách</a>
+        </div>
+
+        <div class="card" style="max-width: 780px;">
+            <form th:action="@{/admin/products/save}" th:object="${product}" method="post" enctype="multipart/form-data">
+                <input type="hidden" th:field="*{id}">
+
+                <div class="form-group">
+                    <label for="name">Tên sản phẩm *</label>
+                    <input type="text" id="name" th:field="*{name}" class="form-input" placeholder="Ví dụ: Mì Hảo Hảo Tôm Chua Cay Gói 75g" required>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                    <div class="form-group">
+                        <label for="categoryId">Danh mục *</label>
+                        <select id="categoryId" name="categoryId" class="form-select" required>
+                            <option th:each="c : ${categories}"
+                                    th:value="${c.id}"
+                                    th:text="${c.icon} + ' ' + ${c.name}"
+                                    th:selected="${product.category != null and product.category.id == c.id}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="unit">Đơn vị tính *</label>
+                        <input type="text" id="unit" th:field="*{unit}" class="form-input" placeholder="gói, chai, lon, lốc, kg, hộp..." required>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;">
+                    <div class="form-group">
+                        <label for="price">Giá bán (VNĐ) *</label>
+                        <input type="number" id="price" th:field="*{price}" class="form-input" min="1000" step="500" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="originalPrice">Giá gốc (VNĐ, nếu có KM)</label>
+                        <input type="number" id="originalPrice" th:field="*{originalPrice}" class="form-input" min="0" step="500" placeholder="Bỏ trống nếu không giảm">
+                    </div>
+                    <div class="form-group">
+                        <label for="stock">Số lượng tồn kho *</label>
+                        <input type="number" id="stock" th:field="*{stock}" class="form-input" min="0" required>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                    <div class="form-group">
+                        <label for="imageFile">Tải ảnh từ máy tính (PNG, JPG, WEBP, SVG)</label>
+                        <input type="file" id="imageFile" name="imageFile" class="form-input" accept="image/*">
+                    </div>
+                    <div class="form-group">
+                        <label for="imageUrl">Hoặc nhập đường dẫn ảnh (URL)</label>
+                        <input type="text" id="imageUrl" th:field="*{imageUrl}" class="form-input"
+                               placeholder="/images/products/default-grocery.svg">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Mô tả sản phẩm</label>
+                    <textarea id="description" th:field="*{description}" class="form-textarea" rows="4"
+                              placeholder="Mô tả chi tiết thành phần, hương vị, hướng dẫn sử dụng..."></textarea>
+                </div>
+
+                <div style="display: flex; gap: 24px; margin-bottom: 22px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
+                        <input type="checkbox" th:field="*{featured}"> Hiển thị ở mục Sản phẩm nổi bật
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
+                        <input type="checkbox" th:field="*{active}"> Đang mở bán
+                    </label>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button type="submit" class="btn btn-primary">💾 Lưu sản phẩm</button>
+                    <a th:href="@{/admin/products}" class="btn btn-outline">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

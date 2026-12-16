@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/store-layout :: head(${product.name})}"></head>
+<body>
+
+<div th:replace="~{fragments/store-layout :: header}"></div>
+
+<main class="section">
+    <div class="container">
+        <nav class="breadcrumb">
+            <a th:href="@{/}">Trang chủ</a>
+            <span>›</span>
+            <a th:href="@{/(categoryId=${product.category.id})}" th:text="${product.category.name}">Danh mục</a>
+            <span>›</span>
+            <span th:text="${product.name}" style="color: var(--slate-900); font-weight: 600;">Sản phẩm</span>
+        </nav>
+
+        <div class="detail-card">
+            <div class="detail-image-box">
+                <img th:src="${product.imageUrl}" th:alt="${product.name}">
+            </div>
+
+            <div>
+                <div class="product-cat" style="font-size: 13px; margin-bottom: 8px;"
+                     th:text="${product.category.icon} + ' ' + ${product.category.name}">Danh mục</div>
+                <h1 style="font-size: 28px; font-weight: 800; line-height: 1.25; margin-bottom: 14px;"
+                    th:text="${product.name}">Tên sản phẩm</h1>
+
+                <div class="product-price-row" style="margin-bottom: 16px;">
+                    <span class="price-current" style="font-size: 30px;"
+                          th:text="${#numbers.formatInteger(product.price, 1, 'POINT')} + '₫'">0₫</span>
+                    <span class="price-unit" style="font-size: 16px;" th:text="'/ ' + ${product.unit}">/ gói</span>
+                    <span class="price-old" style="font-size: 17px;" th:if="${product.originalPrice != null}"
+                          th:text="${#numbers.formatInteger(product.originalPrice, 1, 'POINT')} + '₫'"></span>
+                    <span class="badge badge-pending" th:if="${product.discountPercent > 0}"
+                          th:text="'Tiết kiệm ' + ${product.discountPercent} + '%'"></span>
+                </div>
+
+                <div class="detail-meta">
+                    <span class="meta-chip">📏 Đơn vị: <strong th:text="${product.unit}">gói</strong></span>
+                    <span class="meta-chip" th:if="${!product.outOfStock}">
+                        📦 Tồn kho: <strong th:text="${product.stock} + ' ' + ${product.unit}">100</strong>
+                    </span>
+                    <span class="badge badge-cancelled" th:if="${product.outOfStock}">Hết hàng tạm thời</span>
+                    <span class="badge badge-pending" th:if="${product.lowStock}">⚠️ Sắp hết hàng</span>
+                </div>
+
+                <p style="color: var(--slate-700); margin: 18px 0 24px; line-height: 1.7;"
+                   th:text="${product.description}">Mô tả sản phẩm</p>
+
+                <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;" th:if="${!product.outOfStock}">
+                    <div class="qty-stepper">
+                        <button type="button" th:attr="onclick='stepDetailQty(-1, ' + ${product.stock} + ')'">−</button>
+                        <input type="number" id="detail-qty" value="1" min="1" th:max="${product.stock}">
+                        <button type="button" th:attr="onclick='stepDetailQty(1, ' + ${product.stock} + ')'">+</button>
+                    </div>
+                    <button type="button" class="btn btn-orange" style="padding: 12px 26px; font-size: 15px;"
+                            th:attr="onclick='addToCart(' + ${product.id} + ', document.getElementById(\'detail-qty\').value)'">
+                        🛒 Thêm vào giỏ hàng
+                    </button>
+                    <a th:href="@{/cart}" class="btn btn-outline">Xem giỏ hàng</a>
+                </div>
+
+                <div class="alert alert-error" th:if="${product.outOfStock}" style="margin-top: 16px;">
+                    Sản phẩm này hiện đang tạm hết hàng. Vui lòng quay lại sau hoặc chọn mặt hàng tương tự bên dưới.
+                </div>
+            </div>
+        </div>
+
+        <!-- Related Products -->
+        <section style="margin-top: 36px;" th:if="${!#lists.isEmpty(relatedProducts)}">
+            <div class="section-header">
+                <h2 class="section-title">🔗 Sản phẩm cùng danh mục</h2>
+            </div>
+            <div class="product-grid">
+                <div class="product-card" th:each="p : ${relatedProducts}">
+                    <a th:href="@{/product/{id}(id=${p.id})}" class="product-thumb">
+                        <img th:src="${p.imageUrl}" th:alt="${p.name}">
+                    </a>
+                    <div class="product-body">
+                        <div class="product-cat" th:text="${p.category.name}">Danh mục</div>
+                        <a th:href="@{/product/{id}(id=${p.id})}" class="product-name" th:text="${p.name}">Tên SP</a>
+                        <div class="product-price-row">
+                            <span class="price-current"
+                                  th:text="${#numbers.formatInteger(p.price, 1, 'POINT')} + '₫'">0₫</span>
+                            <span class="price-unit" th:text="'/' + ${p.unit}">/gói</span>
+                        </div>
+                        <div class="product-footer">
+                            <button type="button" class="btn btn-primary"
+                                    th:disabled="${p.outOfStock}"
+                                    th:attr="onclick='addToCart(' + ${p.id} + ', 1)'">
+                                + Thêm vào giỏ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+
+<div th:replace="~{fragments/store-layout :: footer}"></div>
+
+</body>
+</html>

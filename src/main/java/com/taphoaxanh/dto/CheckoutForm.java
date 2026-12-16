@@ -1,0 +1,62 @@
+package com.taphoaxanh.dto;
+
+import com.taphoaxanh.model.PaymentMethod;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+
+public class CheckoutForm {
+
+    @NotBlank(message = "Vui lòng nhập họ và tên người nhận")
+    private String customerName;
+
+    @NotBlank(message = "Vui lòng nhập số điện thoại")
+    @Pattern(regexp = "^[0-9+\\s.-]{9,15}$", message = "Số điện thoại không hợp lệ (9-15 chữ số)")
+    private String customerPhone;
+
+    @NotBlank(message = "Vui lòng nhập địa chỉ giao hàng")
+    private String customerAddress;
+
+    private String note;
+
+    private PaymentMethod paymentMethod = PaymentMethod.COD;
+
+    public String getCustomerName() {
+        return customerName;
+    }
+
+    public void setCustomerName(String customerName) {
+        this.customerName = customerName;
+    }
+
+    public String getCustomerPhone() {
+        return customerPhone;
+    }
+
+    public void setCustomerPhone(String customerPhone) {
+        this.customerPhone = customerPhone;
+    }
+
+    public String getCustomerAddress() {
+        return customerAddress;
+    }
+
+    public void setCustomerAddress(String customerAddress) {
+        this.customerAddress = customerAddress;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note;
+    }
+
+    public PaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(PaymentMethod paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+}

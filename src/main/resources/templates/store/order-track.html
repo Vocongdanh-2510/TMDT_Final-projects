@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/store-layout :: head('Tra cứu đơn hàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/store-layout :: header}"></div>
+
+<main class="section">
+    <div class="container" style="max-width: 860px;">
+        <div class="card" style="margin-bottom: 24px;">
+            <h1 class="section-title" style="margin-bottom: 6px;">📦 Tra cứu trạng thái đơn hàng</h1>
+            <p class="section-sub" style="margin-bottom: 18px;">
+                Nhập <strong>Mã đơn hàng</strong> (ví dụ: <code>THX-20261216-1002</code>) hoặc <strong>Số điện thoại đặt hàng</strong> (ví dụ: <code>0918765432</code>) để kiểm tra tiến độ giao hàng.
+            </p>
+            <form th:action="@{/orders/track}" method="get" style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <input type="text" name="query" th:value="${query}" class="form-input" style="flex: 1; min-width: 240px;"
+                       placeholder="Nhập mã đơn hàng (THX-...) hoặc số điện thoại..." required>
+                <button type="submit" class="btn btn-primary">🔍 Tra cứu ngay</button>
+            </form>
+        </div>
+
+        <div class="card" th:if="${searched and #lists.isEmpty(orders)}" style="text-align: center; padding: 40px 20px;">
+            <div style="font-size: 40px; margin-bottom: 8px;">📭</div>
+            <h3>Không tìm thấy đơn hàng nào</h3>
+            <p style="color: var(--slate-500); margin-top: 6px;">
+                Vui lòng kiểm tra lại mã đơn hàng hoặc số điện thoại "<strong th:text="${query}"></strong>".
+            </p>
+        </div>
+
+        <div class="card" th:each="order : ${orders}" style="margin-bottom: 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--slate-200);">
+                <div>
+                    <div style="font-size: 12px; color: var(--slate-500);">MÃ ĐƠN HÀNG</div>
+                    <strong style="font-size: 19px; color: var(--green-700);" th:text="${order.orderCode}"></strong>
+                    <div style="font-size: 12px; color: var(--slate-500);"
+                         th:text="'Đặt lúc: ' + ${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
+                </div>
+                <span class="badge" th:classappend="${order.status.cssClass}" th:text="${order.status.label}"></span>
+            </div>
+
+            <!-- Timeline -->
+            <div class="timeline" th:if="${order.status.name() != 'CANCELLED'}">
+                <div class="timeline-step done">1. Chờ xác nhận</div>
+                <div class="timeline-step"
+                     th:classappend="${order.status.name() == 'SHIPPING' or order.status.name() == 'COMPLETED'} ? 'done'">
+                    2. Đang giao hàng
+                </div>
+                <div class="timeline-step"
+                     th:classappend="${order.status.name() == 'COMPLETED'} ? 'done'">
+                    3. Hoàn thành
+                </div>
+            </div>
+            <div class="alert alert-error" th:if="${order.status.name() == 'CANCELLED'}" style="margin-top: 14px;">
+                Đơn hàng này đã bị hủy.
+            </div>
+
+            <div style="font-size: 14px; color: var(--slate-700); margin-bottom: 14px;">
+                <div><strong>Người nhận:</strong> <span th:text="${order.customerName} + ' — ' + ${order.customerPhone}"></span></div>
+                <div><strong>Địa chỉ:</strong> <span th:text="${order.customerAddress}"></span></div>
+                <div><strong>Thanh toán:</strong> <span th:text="${order.paymentMethod.label}"></span></div>
+            </div>
+
+            <div style="border-top: 1px solid var(--slate-200); padding-top: 12px;">
+                <div th:each="item : ${order.items}"
+                     style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px;">
+                    <span>
+                        <span th:text="${item.productName}"></span>
+                        <span style="color: var(--slate-500);" th:text="' × ' + ${item.quantity} + ' ' + ${item.productUnit}"></span>
+                    </span>
+                    <strong th:text="${#numbers.formatInteger(item.subtotal, 1, 'POINT')} + '₫'"></strong>
+                </div>
+                <div class="summary-total" style="font-size: 17px;">
+                    <span>Tổng tiền</span>
+                    <span th:text="${#numbers.formatInteger(order.totalAmount, 1, 'POINT')} + '₫'"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/store-layout :: footer}"></div>
+
+</body>
+</html>

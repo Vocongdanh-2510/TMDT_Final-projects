@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' | Quản Trị Tạp Hóa Xanh'">Admin | Tạp Hóa Xanh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<aside th:fragment="sidebar(activePage)" class="admin-sidebar">
+    <div class="admin-brand">
+        <span>🛒</span>
+        <span>Admin Tạp Hóa</span>
+    </div>
+    <a th:href="@{/admin}" class="admin-nav-link" th:classappend="${activePage == 'dashboard'} ? 'active'">
+        📊 Tổng quan
+    </a>
+    <a th:href="@{/admin/products}" class="admin-nav-link" th:classappend="${activePage == 'products'} ? 'active'">
+        📦 Sản phẩm & Kho
+    </a>
+    <a th:href="@{/admin/categories}" class="admin-nav-link" th:classappend="${activePage == 'categories'} ? 'active'">
+        🏷️ Danh mục
+    </a>
+    <a th:href="@{/admin/orders}" class="admin-nav-link" th:classappend="${activePage == 'orders'} ? 'active'">
+        🧾 Đơn hàng
+    </a>
+    <a th:href="@{/admin/customers}" class="admin-nav-link" th:classappend="${activePage == 'customers'} ? 'active'">
+        👥 Khách hàng
+    </a>
+    <a th:href="@{/admin/account}" class="admin-nav-link" th:classappend="${activePage == 'account'} ? 'active'">
+        🔐 Tài khoản Admin
+    </a>
+    <hr style="border-color: rgba(255,255,255,0.1); margin: 12px 0;">
+    <a th:href="@{/}" class="admin-nav-link">
+        🏠 Về trang cửa hàng
+    </a>
+    <a th:href="@{/admin/logout}" class="admin-nav-link" style="color: #fca5a5;">
+        🚪 Đăng xuất
+    </a>
+</aside>
+
+</body>
+</html>

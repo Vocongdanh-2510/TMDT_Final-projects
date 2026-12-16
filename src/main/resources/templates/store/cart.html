@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/store-layout :: head('Giỏ hàng của bạn')}"></head>
+<body>
+
+<div th:replace="~{fragments/store-layout :: header}"></div>
+
+<main class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">🛒 Giỏ hàng của bạn</h1>
+                <p class="section-sub">Kiểm tra lại số lượng sản phẩm trước khi tiến hành thanh toán</p>
+            </div>
+            <a th:href="@{/}" class="btn btn-outline btn-sm">← Tiếp tục mua sắm</a>
+        </div>
+
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <div class="card" th:if="${#lists.isEmpty(cartItems)}" style="text-align: center; padding: 56px 20px;">
+            <div style="font-size: 52px; margin-bottom: 12px;">🛒</div>
+            <h2 style="margin-bottom: 8px;">Giỏ hàng của bạn đang trống</h2>
+            <p style="color: var(--slate-500); margin-bottom: 22px;">Hãy chọn thêm các mặt hàng tạp hóa thiết yếu cho gia đình nhé!</p>
+            <a th:href="@{/}" class="btn btn-primary">Khám phá sản phẩm ngay</a>
+        </div>
+
+        <div class="two-col-layout" th:if="${!#lists.isEmpty(cartItems)}">
+            <div class="card">
+                <div class="cart-item-row" th:each="item : ${cartItems}" th:attr="data-cart-row=${item.productId}">
+                    <img class="cart-thumb" th:src="${item.imageUrl}" th:alt="${item.productName}">
+                    <div>
+                        <a th:href="@{/product/{id}(id=${item.productId})}"
+                           style="font-weight: 700; font-size: 15px; display: block; margin-bottom: 4px;"
+                           th:text="${item.productName}">Tên sản phẩm</a>
+                        <div style="font-size: 13px; color: var(--slate-500);">
+                            Đơn giá: <strong th:text="${#numbers.formatInteger(item.unitPrice, 1, 'POINT')} + '₫'"></strong>
+                            / <span th:text="${item.unit}">gói</span>
+                            • Tồn kho: <span th:text="${item.maxStock}"></span>
+                        </div>
+                    </div>
+
+                    <div class="qty-stepper">
+                        <button type="button"
+                                th:attr="onclick='updateCartQty(' + ${item.productId} + ', Number(this.nextElementSibling.value) - 1)'">−</button>
+                        <input type="number" class="js-qty-input" th:value="${item.quantity}" min="1" th:max="${item.maxStock}"
+                               th:attr="onchange='updateCartQty(' + ${item.productId} + ', this.value)'">
+                        <button type="button"
+                                th:attr="onclick='updateCartQty(' + ${item.productId} + ', Number(this.previousElementSibling.value) + 1)'">+</button>
+                    </div>
+
+                    <div class="js-item-subtotal" style="font-weight: 800; color: var(--orange-600); min-width: 105px; text-align: right;"
+                         th:text="${#numbers.formatInteger(item.subtotal, 1, 'POINT')} + '₫'">0₫</div>
+
+                    <button type="button" class="btn btn-outline btn-sm" style="color: var(--red-600);"
+                            th:attr="onclick='removeCartItem(' + ${item.productId} + ')'">Xóa</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 14px;">Tóm tắt đơn hàng</h3>
+                <div class="summary-line">
+                    <span>Tạm tính</span>
+                    <strong id="cart-subtotal-amount" th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</strong>
+                </div>
+                <div class="summary-line">
+                    <span>Phí giao hàng</span>
+                    <strong style="color: var(--green-700);">Miễn phí</strong>
+                </div>
+                <div class="summary-total">
+                    <span>Tổng cộng</span>
+                    <span id="cart-total-amount" th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</span>
+                </div>
+                <a th:href="@{/checkout}" class="btn btn-orange" style="width: 100%; margin-top: 18px; padding: 13px; font-size: 15px;">
+                    Tiến hành thanh toán →
+                </a>
+                <p style="font-size: 12px; color: var(--slate-500); text-align: center; margin-top: 10px;">
+                    Số lượng tồn kho sẽ được giữ ngay khi bạn xác nhận đặt hàng.
+                </p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/store-layout :: footer}"></div>
+
+</body>
+</html>
