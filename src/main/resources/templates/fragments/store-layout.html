@@ -40,6 +40,12 @@
 
             <div class="header-actions">
                 <a th:href="@{/orders/track}" class="nav-pill">📦 Đơn hàng</a>
+                <a th:if="${currentCustomer == null}" th:href="@{/login}" class="nav-pill" style="background: var(--green-50); color: var(--green-700);">
+                    📱 Đăng nhập
+                </a>
+                <a th:if="${currentCustomer != null}" th:href="@{/account}" class="nav-pill" style="background: var(--green-50); color: var(--green-700);">
+                    👤 <span th:text="${!#strings.isEmpty(currentCustomer.fullName)} ? ${currentCustomer.fullName} : ${currentCustomer.phone}">Tài khoản</span>
+                </a>
                 <a th:href="@{/cart}" class="cart-btn">
                     <span>🛒 Giỏ hàng</span>
                     <span class="cart-badge js-cart-count" th:text="${cartCount}">0</span>

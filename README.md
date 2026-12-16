@@ -58,7 +58,12 @@ java -jar target/taphoa-online-1.0.0.jar
 - **Tìm kiếm, Lọc & Sắp xếp:** Tìm theo tên sản phẩm, lọc theo danh mục, sắp xếp theo giá tăng/giảm, tên A→Z hoặc mới nhất.
 - **Chi tiết sản phẩm (`/product/{id}`):** Hiển thị ảnh bao bì minh họa, giá bán VNĐ, % giảm giá, đơn vị tính (`gói`, `chai`, `lon`, `lốc`, `túi 5kg`...), số lượng tồn kho, mô tả chi tiết và gợi ý sản phẩm cùng danh mục.
 - **Giỏ hàng mượt mà (`/cart` & `/api/cart/**`):** Thêm vào giỏ từ bất kỳ trang nào kèm thông báo Toast, tăng/giảm số lượng, xóa mặt hàng và tự động tính tổng tiền không cần reload trang.
-- **Thanh toán (`/checkout`):** Nhập thông tin giao hàng, chọn **Thanh toán khi nhận hàng (COD)** hoặc **Chuyển khoản ngân hàng** (hiển thị thông tin STK), sinh mã đơn hàng `THX-YYYYMMDD-XXXX` và **tự động trừ số lượng tồn kho** ngay khi đặt thành công.
+- **Đăng nhập Khách hàng bằng SĐT & SMS OTP (`/login`, `/account`):**
+  - Khách hàng chỉ cần nhập **Số điện thoại**, nhận mã **OTP 6 chữ số qua SMS** (hiển thị ngay khung tin nhắn SMS Demo + log Console IntelliJ để test cục bộ tức thì, kiến trúc `OtpService` sẵn sàng nối API eSMS/SpeedSMS/Twilio) và xác nhận đăng nhập.
+  - Khách mới nhập Họ tên & Địa chỉ giao hàng **1 lần duy nhất** (lưu vào bảng `customers`); khách cũ tự động tải thông tin và xem lịch sử đơn hàng của mình.
+- **Thanh toán nhanh 1 chạm & VietQR tự điền tên khách (`/checkout`, `/order-success/{orderCode}`):**
+  - **Không cần nhập lại thông tin khi thanh toán** — hệ thống tự động lấy Họ tên, SĐT và Địa chỉ từ tài khoản khách đã đăng nhập OTP.
+  - Hỗ trợ **COD** hoặc **Chuyển khoản VietQR**: tự động sinh mã QR theo đúng số tiền và **tự động điền sẵn Tên khách hàng + Mã đơn hàng** vào nội dung chuyển khoản (VD: `TRAN THI LAN ANH THX-20261217-XXXX`), đồng thời **tự động trừ tồn kho** ngay khi đặt đơn.
 - **Tra cứu đơn hàng (`/orders/track`):** Kiểm tra tiến trình giao hàng (`Chờ xác nhận → Đang giao → Hoàn thành / Đã hủy`) bằng Mã đơn hàng hoặc Số điện thoại.
 
 ### B. Trang Quản trị viên (Admin Panel — `/admin`)
@@ -72,7 +77,8 @@ Toàn bộ đường dẫn `/admin/**` được bảo vệ bằng `AdminAuthInte
 | **4. Quản lý Danh mục** | `/admin/categories` | Thêm, sửa, sắp xếp thứ tự hiển thị, đổi icon emoji và xóa danh mục (có kiểm tra ràng buộc không cho xóa danh mục đang chứa sản phẩm). |
 | **5. Quản lý Đơn hàng** | `/admin/orders`, `/admin/orders/{id}` | - Lọc đơn hàng theo trạng thái (`Chờ xác nhận`, `Đang giao`, `Hoàn thành`, `Đã hủy`) hoặc theo số điện thoại khách.<br>- Xem chi tiết hóa đơn từng mặt hàng, địa chỉ, phương thức thanh toán.<br>- Cập nhật trạng thái nhanh; **tự động hoàn lại tồn kho** khi chuyển đơn sang `Đã hủy` và trừ lại nếu mở lại đơn. |
 | **6. Quản lý Khách hàng** | `/admin/customers` | Tổng hợp danh sách khách hàng đã đặt mua (gom theo SĐT), hiển thị địa chỉ gần nhất, tổng số đơn, tổng chi tiêu (VNĐ), tìm kiếm theo tên/SĐT và liên kết xem toàn bộ lịch sử đơn của khách. |
-| **7. Tài khoản Quản trị** | `/admin/account` | Xem thông tin tài khoản quản trị đang đăng nhập và **đổi mật khẩu** (xác minh mật khẩu cũ, kiểm tra độ dài tối thiểu 6 ký tự). |
+| **7. Cấu hình Ngân hàng & VietQR** | `/admin/bank-config` | Cài đặt ngân hàng (hỗ trợ TPBank, Vietcombank, MB Bank, Techcombank, BIDV, ACB...), số tài khoản, tên chủ tài khoản, mẫu QR và xem trước mã VietQR thực tế ngay trong trang quản trị. |
+| **8. Tài khoản Quản trị** | `/admin/account` | Xem thông tin tài khoản quản trị đang đăng nhập và **đổi mật khẩu** (xác minh mật khẩu cũ, kiểm tra độ dài tối thiểu 6 ký tự). |
 
 ---
 
@@ -120,12 +126,14 @@ Final_projects/
 
 ## 6. Cơ sở dữ liệu & Dữ liệu mẫu (Seed Data)
 
-Ứng dụng sử dụng 5 bảng chính trong H2 Database:
+Ứng dụng sử dụng 7 bảng chính trong H2 Database:
 - `categories`: Danh mục hàng hóa (`id`, `name`, `slug`, `icon`, `description`, `display_order`).
 - `products`: Mặt hàng tạp hóa (`id`, `name`, `slug`, `price`, `original_price`, `unit`, `stock`, `image_url`, `description`, `featured`, `active`, `category_id`).
+- `customers`: Tài khoản khách hàng đăng nhập bằng SĐT + OTP (`id`, `phone`, `full_name`, `address`, `created_at`, `updated_at`).
 - `orders`: Đơn đặt hàng (`id`, `order_code`, `customer_name`, `customer_phone`, `customer_address`, `note`, `payment_method`, `status`, `total_amount`, `created_at`, `updated_at`).
 - `order_items`: Chi tiết từng sản phẩm trong đơn (`id`, `order_id`, `product_id`, `product_name`, `product_unit`, `unit_price`, `quantity`, `subtotal`).
 - `admin_users`: Tài khoản quản trị viên (`id`, `username`, `password_hash`, `full_name`).
+- `bank_configs`: Cấu hình ngân hàng nhận tiền VietQR (`id`, `bank_code`, `bank_name`, `account_number`, `account_name`, `qr_template`).
 
 Khi chạy lần đầu, `DataSeeder` tự động nạp sẵn:
 - **5 danh mục:** *Đồ uống*, *Mì & Thực phẩm khô*, *Gia vị & Dầu ăn*, *Bánh kẹo & Ăn vặt*, *Nhu yếu phẩm & Gia dụng*.

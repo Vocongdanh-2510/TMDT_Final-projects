@@ -27,6 +27,20 @@ public final class AppUtils {
         return normalized.isBlank() ? "item-" + System.currentTimeMillis() : normalized;
     }
 
+    public static String toAsciiUpper(String input) {
+        if (input == null || input.isBlank()) {
+            return "KHACH HANG";
+        }
+        return Normalizer.normalize(input, Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D')
+                .toUpperCase(Locale.ROOT)
+                .replaceAll("[^A-Z0-9 ]+", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
     public static String hashPassword(String rawPassword) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

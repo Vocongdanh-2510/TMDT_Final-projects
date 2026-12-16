@@ -9,52 +9,41 @@
     <div class="container">
         <div class="section-header">
             <div>
-                <h1 class="section-title">🧾 Thanh toán đơn hàng</h1>
-                <p class="section-sub">Nhập thông tin nhận hàng và chọn phương thức thanh toán phù hợp</p>
+                <h1 class="section-title">🧾 Thanh toán nhanh 1 chạm</h1>
+                <p class="section-sub">Thông tin nhận hàng & tên chuyển khoản đã được tự động lấy từ tài khoản của bạn</p>
             </div>
             <a th:href="@{/cart}" class="btn btn-outline btn-sm">← Quay lại giỏ hàng</a>
         </div>
 
         <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-        <form th:action="@{/checkout}" th:object="${checkoutForm}" method="post" class="two-col-layout">
+        <form th:action="@{/checkout}" method="post" class="two-col-layout">
             <div class="card">
-                <h3 style="font-size: 18px; font-weight: 800; margin-bottom: 18px;">Thông tin người nhận</h3>
-
-                <div class="form-group">
-                    <label for="customerName">Họ và tên người nhận *</label>
-                    <input type="text" id="customerName" th:field="*{customerName}" class="form-input"
-                           placeholder="Ví dụ: Nguyễn Văn An" required>
-                    <div style="color: var(--red-600); font-size: 12px; margin-top: 4px;"
-                         th:if="${#fields.hasErrors('customerName')}" th:errors="*{customerName}"></div>
+                <!-- Auto-loaded Customer Delivery Info -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h3 style="font-size: 18px; font-weight: 800;">📍 Thông tin nhận hàng</h3>
+                    <a th:href="@{/account(next='/checkout')}" class="btn btn-outline btn-sm">✏️ Thay đổi</a>
                 </div>
 
-                <div class="form-group">
-                    <label for="customerPhone">Số điện thoại liên hệ *</label>
-                    <input type="tel" id="customerPhone" th:field="*{customerPhone}" class="form-input"
-                           placeholder="Ví dụ: 0901234567" required>
-                    <div style="color: var(--red-600); font-size: 12px; margin-top: 4px;"
-                         th:if="${#fields.hasErrors('customerPhone')}" th:errors="*{customerPhone}"></div>
-                </div>
-
-                <div class="form-group">
-                    <label for="customerAddress">Địa chỉ giao hàng chi tiết *</label>
-                    <textarea id="customerAddress" th:field="*{customerAddress}" class="form-textarea" rows="3"
-                              placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố" required></textarea>
-                    <div style="color: var(--red-600); font-size: 12px; margin-top: 4px;"
-                         th:if="${#fields.hasErrors('customerAddress')}" th:errors="*{customerAddress}"></div>
+                <div style="background: var(--green-50); border: 1.5px solid #86efac; border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; font-size: 14px; line-height: 1.8;">
+                    <div>
+                        <strong style="font-size: 16px; color: var(--slate-900);" th:text="${customer.fullName}">Tên khách</strong>
+                        <span class="badge badge-completed" style="margin-left: 8px;">✓ Đã xác thực OTP</span>
+                    </div>
+                    <div>📞 SĐT: <strong th:text="${customer.phone}">0901234567</strong></div>
+                    <div>🏠 Địa chỉ: <strong th:text="${customer.address}">Địa chỉ</strong></div>
                 </div>
 
                 <div class="form-group">
                     <label for="note">Ghi chú cho người giao hàng (không bắt buộc)</label>
-                    <input type="text" id="note" th:field="*{note}" class="form-input"
+                    <input type="text" id="note" name="note" class="form-input"
                            placeholder="Ví dụ: Gọi trước 15 phút, giao giờ hành chính...">
                 </div>
 
                 <h3 style="font-size: 17px; font-weight: 800; margin: 22px 0 12px;">Phương thức thanh toán</h3>
 
                 <label class="payment-option">
-                    <input type="radio" th:field="*{paymentMethod}" value="COD" checked>
+                    <input type="radio" name="paymentMethod" value="COD" checked>
                     <div>
                         <strong>💵 Thanh toán khi nhận hàng (COD)</strong>
                         <div style="font-size: 13px; color: var(--slate-500);">Kiểm tra hàng hóa đầy đủ rồi thanh toán tiền mặt cho shipper.</div>
@@ -62,19 +51,32 @@
                 </label>
 
                 <label class="payment-option">
-                    <input type="radio" th:field="*{paymentMethod}" value="BANK_TRANSFER">
+                    <input type="radio" name="paymentMethod" value="BANK_TRANSFER">
                     <div>
-                        <strong>🏦 Chuyển khoản ngân hàng (QR / STK)</strong>
-                        <div style="font-size: 13px; color: var(--slate-500);">Chuyển khoản nhanh 24/7, xác nhận đơn ngay lập tức.</div>
+                        <strong>🏦 Chuyển khoản ngân hàng (Tự sinh mã VietQR)</strong>
+                        <div style="font-size: 13px; color: var(--slate-500);">Tự động điền sẵn số tiền và tên khách hàng trong nội dung chuyển khoản.</div>
                     </div>
                 </label>
 
                 <div id="bank-info-box" class="bank-info-box">
-                    <strong>Thông tin tài khoản nhận chuyển khoản:</strong><br>
-                    • Ngân hàng: <strong>Vietcombank (VCB)</strong><br>
-                    • Số tài khoản: <strong>1028 6868 9999</strong><br>
-                    • Chủ tài khoản: <strong>CỬA HÀNG TẠP HÓA XANH</strong><br>
-                    • Nội dung: <em>SĐT đặt hàng + Tên người nhận</em>
+                    <div style="display: grid; grid-template-columns: 185px 1fr; gap: 16px; align-items: center;">
+                        <div style="background: white; padding: 8px; border-radius: 12px; border: 1px solid var(--slate-200); text-align: center;">
+                            <img th:src="${vietQrUrl}" alt="Mã VietQR thanh toán" style="width: 100%; border-radius: 8px;">
+                            <div style="font-size: 11px; color: var(--slate-500); margin-top: 4px;">Quét bằng app Ngân hàng</div>
+                        </div>
+                        <div style="line-height: 1.9;">
+                            <strong style="font-size: 14px; color: var(--green-700);">📲 Thông tin chuyển khoản tự động:</strong><br>
+                            • Ngân hàng: <strong th:text="${bankConfig.bankName}">TPBank</strong><br>
+                            • Số tài khoản: <strong th:text="${bankConfig.accountNumber}">0766959252</strong>
+                            <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 11px; margin-left: 6px;"
+                                    th:attr="onclick='copyText(\'' + ${bankConfig.accountNumber} + '\', \'STK\')'">Sao chép</button><br>
+                            • Chủ tài khoản: <strong th:text="${bankConfig.accountName}">VO CONG DANH</strong><br>
+                            • Số tiền: <strong style="color: var(--orange-600);" th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</strong><br>
+                            • Nội dung CK (tự điền tên khách): <strong style="color: var(--green-700);" th:text="${transferContent}"></strong>
+                            <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 11px; margin-left: 6px;"
+                                    th:attr="onclick='copyText(\'' + ${transferContent} + '\', \'Nội dung CK\')'">Sao chép</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -107,7 +109,7 @@
                 </div>
 
                 <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 18px; padding: 14px; font-size: 15px;">
-                    ✅ Xác nhận đặt hàng
+                    ✅ Xác nhận đặt hàng ngay
                 </button>
             </div>
         </form>

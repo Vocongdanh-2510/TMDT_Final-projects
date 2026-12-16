@@ -123,6 +123,18 @@ function stepDetailQty(delta, maxStock) {
     input.value = val;
 }
 
+function copyText(text, label) {
+    if (!navigator.clipboard) {
+        showToast(label + ': ' + text, 'success');
+        return;
+    }
+    navigator.clipboard.writeText(text).then(() => {
+        showToast('Đã sao chép ' + label + ': ' + text, 'success');
+    }).catch(() => {
+        showToast(label + ': ' + text, 'success');
+    });
+}
+
 function toggleBankInfo() {
     const bankRadio = document.querySelector('input[name="paymentMethod"][value="BANK_TRANSFER"]');
     const box = document.getElementById('bank-info-box');

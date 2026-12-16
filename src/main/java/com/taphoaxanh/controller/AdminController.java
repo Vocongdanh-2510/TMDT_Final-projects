@@ -7,6 +7,7 @@ import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.repository.ProductRepository;
 import com.taphoaxanh.service.CatalogService;
 import com.taphoaxanh.service.OrderService;
+import com.taphoaxanh.service.VietQrService;
 import com.taphoaxanh.util.AppUtils;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -33,17 +34,20 @@ public class AdminController {
     private final ProductRepository productRepository;
     private final CustomerOrderRepository orderRepository;
     private final AdminUserRepository adminUserRepository;
+    private final VietQrService vietQrService;
 
     public AdminController(CatalogService catalogService,
                            OrderService orderService,
                            ProductRepository productRepository,
                            CustomerOrderRepository orderRepository,
-                           AdminUserRepository adminUserRepository) {
+                           AdminUserRepository adminUserRepository,
+                           VietQrService vietQrService) {
         this.catalogService = catalogService;
         this.orderService = orderService;
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
         this.adminUserRepository = adminUserRepository;
+        this.vietQrService = vietQrService;
     }
 
     @GetMapping({"", "/"})
@@ -334,6 +338,33 @@ public class AdminController {
         adminUserRepository.save(admin);
         ra.addFlashAttribute("successMessage", "Đổi mật khẩu quản trị thành công!");
         return "redirect:/admin/account";
+    }
+
+    // ==================== VIETQR BANK CONFIG ====================
+
+    @GetMapping("/bank-config")
+    public String bankConfigPage(Model model) {
+        BankConfig cfg = vietQrService.getActiveConfig();
+        model.addAttribute("activePage", "bank-config");
+        model.addAttribute("bankConfig", cfg);
+        model.addAttribute("supportedBanks", vietQrService.getSupportedBanks());
+        model.addAttribute("previewQrUrl", vietQrService.buildQrImageUrl(cfg, 50000, "THANHTOAN THX-DEMO-1001"));
+        return "admin/bank-config";
+    }
+
+    @PostMapping("/bank-config")
+    public String saveBankConfig(@RequestParam String bankCode,
+                                 @RequestParam String accountNumber,
+                                 @RequestParam String accountName,
+                                 @RequestParam(defaultValue = "compact2") String qrTemplate,
+                                 RedirectAttributes ra) {
+        if (accountNumber == null || accountNumber.isBlank() || accountName == null || accountName.isBlank()) {
+            ra.addFlashAttribute("errorMessage", "Vui lòng nhập đầy đủ số tài khoản và tên chủ tài khoản.");
+            return "redirect:/admin/bank-config";
+        }
+        vietQrService.saveConfig(bankCode, accountNumber, accountName, qrTemplate);
+        ra.addFlashAttribute("successMessage", "Đã lưu cấu hình ngân hàng & tự động cập nhật mã VietQR!");
+        return "redirect:/admin/bank-config";
     }
 
     private String storeUploadedImage(MultipartFile file) throws IOException {

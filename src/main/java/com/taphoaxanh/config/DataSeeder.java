@@ -2,8 +2,10 @@ package com.taphoaxanh.config;
 
 import com.taphoaxanh.model.*;
 import com.taphoaxanh.repository.AdminUserRepository;
+import com.taphoaxanh.repository.BankConfigRepository;
 import com.taphoaxanh.repository.CategoryRepository;
 import com.taphoaxanh.repository.CustomerOrderRepository;
+import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.repository.ProductRepository;
 import com.taphoaxanh.util.AppUtils;
 import org.springframework.boot.CommandLineRunner;
@@ -20,23 +22,49 @@ public class DataSeeder implements CommandLineRunner {
     private final ProductRepository productRepository;
     private final AdminUserRepository adminUserRepository;
     private final CustomerOrderRepository orderRepository;
+    private final BankConfigRepository bankConfigRepository;
+    private final CustomerRepository customerRepository;
 
     public DataSeeder(CategoryRepository categoryRepository,
                       ProductRepository productRepository,
                       AdminUserRepository adminUserRepository,
-                      CustomerOrderRepository orderRepository) {
+                      CustomerOrderRepository orderRepository,
+                      BankConfigRepository bankConfigRepository,
+                      CustomerRepository customerRepository) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.adminUserRepository = adminUserRepository;
         this.orderRepository = orderRepository;
+        this.bankConfigRepository = bankConfigRepository;
+        this.customerRepository = customerRepository;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
         seedAdmin();
+        seedBankConfig();
+        seedSampleCustomers();
         if (categoryRepository.count() == 0) {
             seedCatalogAndSampleOrders();
+        }
+    }
+
+    private void seedSampleCustomers() {
+        if (customerRepository.count() == 0) {
+            customerRepository.save(new Customer("0901234567", "Nguyễn Minh Tuấn", "124 Lê Lợi, Phường Bến Thành, Quận 1, TP.HCM"));
+            customerRepository.save(new Customer("0918765432", "Trần Thị Lan Anh", "45 Nguyễn Văn Cừ, Quận 5, TP.HCM"));
+        }
+    }
+
+    private void seedBankConfig() {
+        if (bankConfigRepository.count() == 0) {
+            bankConfigRepository.save(new BankConfig(
+                    "TPB",
+                    "TPBank (Ngân hàng TMCP Tiên Phong)",
+                    "0766959252",
+                    "VO CONG DANH"
+            ));
         }
     }
 

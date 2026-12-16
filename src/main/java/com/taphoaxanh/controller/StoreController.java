@@ -2,17 +2,19 @@ package com.taphoaxanh.controller;
 
 import com.taphoaxanh.dto.CartItem;
 import com.taphoaxanh.dto.CheckoutForm;
+import com.taphoaxanh.model.Customer;
 import com.taphoaxanh.model.CustomerOrder;
 import com.taphoaxanh.model.PaymentMethod;
 import com.taphoaxanh.model.Product;
+import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.service.CartService;
 import com.taphoaxanh.service.CatalogService;
 import com.taphoaxanh.service.OrderService;
+import com.taphoaxanh.service.VietQrService;
+import com.taphoaxanh.util.AppUtils;
 import jakarta.servlet.http.HttpSession;
-import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -24,13 +26,19 @@ public class StoreController {
     private final CatalogService catalogService;
     private final CartService cartService;
     private final OrderService orderService;
+    private final VietQrService vietQrService;
+    private final CustomerRepository customerRepository;
 
     public StoreController(CatalogService catalogService,
                            CartService cartService,
-                           OrderService orderService) {
+                           OrderService orderService,
+                           VietQrService vietQrService,
+                           CustomerRepository customerRepository) {
         this.catalogService = catalogService;
         this.cartService = cartService;
         this.orderService = orderService;
+        this.vietQrService = vietQrService;
+        this.customerRepository = customerRepository;
     }
 
     @GetMapping("/")
@@ -88,18 +96,33 @@ public class StoreController {
             ra.addFlashAttribute("errorMessage", "Giỏ hàng đang trống. Hãy chọn thêm sản phẩm nhé!");
             return "redirect:/cart";
         }
-        if (!model.containsAttribute("checkoutForm")) {
-            model.addAttribute("checkoutForm", new CheckoutForm());
+
+        Customer customer = getLoggedInCustomer(session);
+        if (customer == null) {
+            ra.addFlashAttribute("infoMessage", "Vui lòng đăng nhập bằng Số điện thoại & OTP để tự động lấy thông tin nhận hàng.");
+            return "redirect:/login?next=/checkout";
         }
+        if (!customer.isProfileComplete()) {
+            ra.addFlashAttribute("infoMessage", "Vui lòng cập nhật Họ tên & Địa chỉ giao hàng trước khi thanh toán.");
+            return "redirect:/account?setup=true&next=/checkout";
+        }
+
+        long totalAmount = cartService.getTotalAmount(session);
+        String transferContent = AppUtils.toAsciiUpper(customer.getFullName()) + " THANH TOAN";
+
+        model.addAttribute("customer", customer);
         model.addAttribute("cartItems", items);
-        model.addAttribute("totalAmount", cartService.getTotalAmount(session));
+        model.addAttribute("totalAmount", totalAmount);
         model.addAttribute("paymentMethods", PaymentMethod.values());
+        model.addAttribute("bankConfig", vietQrService.getActiveConfig());
+        model.addAttribute("transferContent", transferContent);
+        model.addAttribute("vietQrUrl", vietQrService.buildQrImageUrl(totalAmount, transferContent));
         return "store/checkout";
     }
 
     @PostMapping("/checkout")
-    public String submitCheckout(@Valid @ModelAttribute("checkoutForm") CheckoutForm form,
-                                 BindingResult bindingResult,
+    public String submitCheckout(@RequestParam(defaultValue = "COD") PaymentMethod paymentMethod,
+                                 @RequestParam(required = false) String note,
                                  HttpSession session,
                                  Model model,
                                  RedirectAttributes ra) {
@@ -108,20 +131,36 @@ public class StoreController {
             ra.addFlashAttribute("errorMessage", "Giỏ hàng đang trống.");
             return "redirect:/cart";
         }
-        if (bindingResult.hasErrors()) {
-            model.addAttribute("cartItems", items);
-            model.addAttribute("totalAmount", cartService.getTotalAmount(session));
-            model.addAttribute("paymentMethods", PaymentMethod.values());
-            return "store/checkout";
+
+        Customer customer = getLoggedInCustomer(session);
+        if (customer == null) {
+            return "redirect:/login?next=/checkout";
         }
+        if (!customer.isProfileComplete()) {
+            return "redirect:/account?setup=true&next=/checkout";
+        }
+
+        CheckoutForm form = new CheckoutForm();
+        form.setCustomerName(customer.getFullName());
+        form.setCustomerPhone(customer.getPhone());
+        form.setCustomerAddress(customer.getAddress());
+        form.setPaymentMethod(paymentMethod);
+        form.setNote(note);
+
         try {
             CustomerOrder order = orderService.placeOrder(form, session);
             return "redirect:/order-success/" + order.getOrderCode();
         } catch (IllegalStateException ex) {
+            long totalAmount = cartService.getTotalAmount(session);
+            String transferContent = AppUtils.toAsciiUpper(customer.getFullName()) + " THANH TOAN";
             model.addAttribute("errorMessage", ex.getMessage());
+            model.addAttribute("customer", customer);
             model.addAttribute("cartItems", items);
-            model.addAttribute("totalAmount", cartService.getTotalAmount(session));
+            model.addAttribute("totalAmount", totalAmount);
             model.addAttribute("paymentMethods", PaymentMethod.values());
+            model.addAttribute("bankConfig", vietQrService.getActiveConfig());
+            model.addAttribute("transferContent", transferContent);
+            model.addAttribute("vietQrUrl", vietQrService.buildQrImageUrl(totalAmount, transferContent));
             return "store/checkout";
         }
     }
@@ -133,7 +172,11 @@ public class StoreController {
             ra.addFlashAttribute("errorMessage", "Không tìm thấy đơn hàng.");
             return "redirect:/";
         }
+        String transferContent = AppUtils.toAsciiUpper(order.getCustomerName()) + " " + order.getOrderCode();
         model.addAttribute("order", order);
+        model.addAttribute("bankConfig", vietQrService.getActiveConfig());
+        model.addAttribute("transferContent", transferContent);
+        model.addAttribute("vietQrUrl", vietQrService.buildQrImageUrl(order.getTotalAmount(), transferContent));
         return "store/order-success";
     }
 
@@ -148,5 +191,13 @@ public class StoreController {
             model.addAttribute("searched", false);
         }
         return "store/order-track";
+    }
+
+    private Customer getLoggedInCustomer(HttpSession session) {
+        Object idObj = session.getAttribute(CustomerAuthController.CUSTOMER_SESSION_KEY);
+        if (idObj instanceof Long id) {
+            return customerRepository.findById(id).orElse(null);
+        }
+        return null;
     }
 }

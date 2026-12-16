@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/admin-layout :: head('Cấu hình Ngân hàng & VietQR')}"></head>
+<body>
+
+<div class="admin-shell">
+    <aside th:replace="~{fragments/admin-layout :: sidebar('bank-config')}"></aside>
+
+    <main class="admin-main">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">🏦 Cấu hình Ngân hàng & Tự sinh mã VietQR</h1>
+                <p class="section-sub">Cài đặt tài khoản ngân hàng nhận thanh toán — mã QR tự động cập nhật cho mọi đơn chuyển khoản</p>
+            </div>
+        </div>
+
+        <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <div class="two-col-layout" style="max-width: 980px;">
+            <div class="card">
+                <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 16px;">Thông tin tài khoản nhận tiền</h3>
+                <form th:action="@{/admin/bank-config}" method="post">
+                    <div class="form-group">
+                        <label for="bankCode">Ngân hàng *</label>
+                        <select id="bankCode" name="bankCode" class="form-select" required>
+                            <option th:each="entry : ${supportedBanks}"
+                                    th:value="${entry.key}"
+                                    th:text="${entry.value}"
+                                    th:selected="${bankConfig.bankCode == entry.key}"></option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="accountNumber">Số tài khoản *</label>
+                        <input type="text" id="accountNumber" name="accountNumber" th:value="${bankConfig.accountNumber}"
+                               class="form-input" placeholder="Ví dụ: 0766959252" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="accountName">Tên chủ tài khoản (viết hoa không dấu) *</label>
+                        <input type="text" id="accountName" name="accountName" th:value="${bankConfig.accountName}"
+                               class="form-input" placeholder="Ví dụ: VO CONG DANH" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="qrTemplate">Mẫu hiển thị mã VietQR</label>
+                        <select id="qrTemplate" name="qrTemplate" class="form-select">
+                            <option value="compact2" th:selected="${bankConfig.qrTemplate == 'compact2'}">Compact 2 (Đầy đủ logo + STK + số tiền — Khuyên dùng)</option>
+                            <option value="compact" th:selected="${bankConfig.qrTemplate == 'compact'}">Compact (Gọn gàng)</option>
+                            <option value="qr_only" th:selected="${bankConfig.qrTemplate == 'qr_only'}">Chỉ mã QR</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">💾 Lưu cấu hình VietQR</button>
+                </form>
+            </div>
+
+            <div class="card" style="text-align: center;">
+                <h3 style="font-size: 17px; font-weight: 800; margin-bottom: 10px;">Xem trước mã VietQR thực tế</h3>
+                <p style="font-size: 13px; color: var(--slate-500); margin-bottom: 14px;">
+                    Thử quét bằng app Ngân hàng (số tiền demo: <strong>50.000₫</strong>)
+                </p>
+                <div style="background: var(--slate-100); padding: 14px; border-radius: 14px; display: inline-block; margin-bottom: 12px;">
+                    <img th:src="${previewQrUrl}" alt="Xem trước VietQR" style="width: 240px; border-radius: 10px; margin: 0 auto;">
+                </div>
+                <div style="font-size: 13px; color: var(--slate-700); line-height: 1.7;">
+                    <div><strong th:text="${bankConfig.bankName}"></strong></div>
+                    <div>STK: <strong th:text="${bankConfig.accountNumber}"></strong> — <strong th:text="${bankConfig.accountName}"></strong></div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+</body>
+</html>

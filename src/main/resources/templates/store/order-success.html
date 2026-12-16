@@ -23,6 +23,35 @@
                      th:text="${order.orderCode}">THX-0000</div>
             </div>
 
+            <!-- VietQR Payment Box for Bank Transfer Orders -->
+            <div th:if="${order.paymentMethod.name() == 'BANK_TRANSFER'}"
+                 style="text-align: left; background: var(--green-50); border: 1.5px solid #86efac; border-radius: 16px; padding: 20px; margin-bottom: 24px;">
+                <h3 style="font-size: 17px; font-weight: 800; color: var(--green-700); margin-bottom: 12px; text-align: center;">
+                    🏦 Quét mã VietQR để thanh toán đơn hàng
+                </h3>
+                <div style="display: grid; grid-template-columns: 220px 1fr; gap: 20px; align-items: center;">
+                    <div style="background: white; padding: 10px; border-radius: 14px; border: 1px solid var(--slate-200); text-align: center; margin: 0 auto;">
+                        <img th:src="${vietQrUrl}" alt="Mã VietQR đơn hàng" style="width: 200px; border-radius: 8px;">
+                        <div style="font-size: 11px; color: var(--slate-500); margin-top: 6px;">Tự động điền đúng số tiền & mã đơn</div>
+                    </div>
+                    <div style="font-size: 14px; line-height: 2;">
+                        <div>Ngân hàng: <strong th:text="${bankConfig.bankName}">TPBank</strong></div>
+                        <div>
+                            Số tài khoản: <strong th:text="${bankConfig.accountNumber}">0766959252</strong>
+                            <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 11px; margin-left: 6px;"
+                                    th:attr="onclick='copyText(\'' + ${bankConfig.accountNumber} + '\', \'STK\')'">Sao chép</button>
+                        </div>
+                        <div>Chủ tài khoản: <strong th:text="${bankConfig.accountName}">VO CONG DANH</strong></div>
+                        <div>Số tiền: <strong style="color: var(--orange-600); font-size: 16px;" th:text="${#numbers.formatInteger(order.totalAmount, 1, 'POINT')} + '₫'"></strong></div>
+                        <div>
+                            Nội dung CK: <strong th:text="${transferContent}"></strong>
+                            <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 11px; margin-left: 6px;"
+                                    th:attr="onclick='copyText(\'' + ${transferContent} + '\', \'Nội dung CK\')'">Sao chép</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div style="text-align: left; border-top: 1px solid var(--slate-200); padding-top: 20px; margin-bottom: 22px;">
                 <div class="summary-line">
                     <span>Người nhận</span>
