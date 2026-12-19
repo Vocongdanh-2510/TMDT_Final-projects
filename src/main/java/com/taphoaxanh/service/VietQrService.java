@@ -2,6 +2,7 @@ package com.taphoaxanh.service;
 
 import com.taphoaxanh.model.BankConfig;
 import com.taphoaxanh.repository.BankConfigRepository;
+import com.taphoaxanh.util.AppUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,7 +51,7 @@ public class VietQrService {
         config.setBankCode(code);
         config.setBankName(SUPPORTED_BANKS.getOrDefault(code, code));
         config.setAccountNumber(accountNumber.trim().replaceAll("\\s+", ""));
-        config.setAccountName(accountName.trim().toUpperCase());
+        config.setAccountName(AppUtils.toAsciiUpper(accountName));
         config.setQrTemplate((qrTemplate == null || qrTemplate.isBlank()) ? "compact2" : qrTemplate.trim());
         return bankConfigRepository.save(config);
     }

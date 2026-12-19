@@ -143,6 +143,50 @@ function toggleBankInfo() {
     }
 }
 
+async function applyVoucher(explicitCode) {
+    const input = document.getElementById('voucherCodeInput');
+    if (!input) return;
+    if (typeof explicitCode === 'string') {
+        input.value = explicitCode;
+    }
+    const code = input.value.trim().toUpperCase();
+    try {
+        const res = await fetch('/api/voucher/apply', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        const discountRow = document.getElementById('checkout-discount-row');
+        const discountEl = document.getElementById('checkout-discount-amount');
+        const finalEl = document.getElementById('checkout-final-amount');
+        const qrAmountEl = document.getElementById('qr-amount-text');
+        const qrImg = document.getElementById('checkout-vietqr-img');
+        const hiddenInput = document.getElementById('appliedVoucherCode');
+
+        if (data.success) {
+            if (hiddenInput) hiddenInput.value = data.code || '';
+            if (discountRow && discountEl) {
+                discountRow.style.display = data.discountAmount > 0 ? 'flex' : 'none';
+                discountEl.textContent = '-' + formatVnd(data.discountAmount);
+            }
+            if (finalEl) finalEl.textContent = formatVnd(data.finalAmount);
+            if (qrAmountEl) qrAmountEl.textContent = formatVnd(data.finalAmount);
+            if (qrImg && data.vietQrUrl) qrImg.src = data.vietQrUrl;
+            showToast(data.message, 'success');
+        } else {
+            if (hiddenInput) hiddenInput.value = '';
+            if (discountRow) discountRow.style.display = 'none';
+            if (finalEl) finalEl.textContent = formatVnd(data.finalAmount);
+            if (qrAmountEl) qrAmountEl.textContent = formatVnd(data.finalAmount);
+            if (qrImg && data.vietQrUrl) qrImg.src = data.vietQrUrl;
+            showToast(data.message || 'Mã giảm giá không hợp lệ', 'error');
+        }
+    } catch (err) {
+        showToast('Không thể kiểm tra mã giảm giá', 'error');
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     toggleBankInfo();
     document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {

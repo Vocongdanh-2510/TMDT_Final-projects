@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="'Hóa đơn ' + ${order.orderCode} + ' | Tạp Hóa Xanh'">Hóa đơn</title>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Be Vietnam Pro', system-ui, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 24px; }
+        .invoice-box { max-width: 720px; margin: 0 auto; background: #fff; border-radius: 14px; padding: 32px; box-shadow: 0 10px 25px rgba(15,23,42,0.08); }
+        .invoice-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #16a34a; padding-bottom: 16px; margin-bottom: 20px; }
+        .brand { font-size: 22px; font-weight: 800; color: #15803d; }
+        .meta { font-size: 13px; color: #475569; line-height: 1.7; }
+        table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 14px; }
+        th, td { padding: 10px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+        th { background: #f8fafc; font-size: 12px; text-transform: uppercase; color: #475569; }
+        .right { text-align: right; }
+        .totals { max-width: 320px; margin-left: auto; font-size: 14px; }
+        .totals-row { display: flex; justify-content: space-between; padding: 6px 0; }
+        .totals-grand { border-top: 2px dashed #cbd5e1; margin-top: 6px; padding-top: 10px; font-size: 18px; font-weight: 800; color: #ea580c; }
+        .qr-block { margin-top: 20px; padding: 14px; background: #f0fdf4; border: 1px dashed #16a34a; border-radius: 10px; display: flex; gap: 16px; align-items: center; }
+        .actions { max-width: 720px; margin: 0 auto 16px; display: flex; justify-content: space-between; gap: 10px; }
+        .btn { padding: 10px 18px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; border: none; cursor: pointer; font-family: inherit; }
+        .btn-print { background: #16a34a; color: #fff; }
+        .btn-back { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+        @media print {
+            body { background: #fff; padding: 0; }
+            .actions { display: none !important; }
+            .invoice-box { box-shadow: none; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="actions">
+    <a href="javascript:history.back()" class="btn btn-back">← Quay lại</a>
+    <button type="button" class="btn btn-print" onclick="window.print()">🖨️ In hóa đơn / Lưu PDF</button>
+</div>
+
+<div class="invoice-box">
+    <div class="invoice-header">
+        <div>
+            <div class="brand">🛒 TẠP HÓA XANH ONLINE</div>
+            <div class="meta">Hotline: 1900 6868 • hotro@taphoaxanh.vn<br>Cam kết 100% hàng chính hãng — Giao nhanh 2 giờ</div>
+        </div>
+        <div style="text-align: right;">
+            <div style="font-size: 18px; font-weight: 800;">HÓA ĐƠN BÁN HÀNG</div>
+            <div class="meta">
+                Mã đơn: <strong th:text="${order.orderCode}"></strong><br>
+                Ngày đặt: <span th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></span><br>
+                Trạng thái: <strong th:text="${order.status.label}"></strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="meta" style="margin-bottom: 14px;">
+        <strong>Khách hàng:</strong> <span th:text="${order.customerName}"></span> — <strong>SĐT:</strong> <span th:text="${order.customerPhone}"></span><br>
+        <strong>Địa chỉ giao hàng:</strong> <span th:text="${order.customerAddress}"></span><br>
+        <strong>Thanh toán:</strong> <span th:text="${order.paymentMethod.label}"></span>
+        <span th:if="${!#strings.isEmpty(order.note)}"> • <strong>Ghi chú:</strong> <span th:text="${order.note}"></span></span>
+    </div>
+
+    <table>
+        <thead>
+        <tr>
+            <th>STT</th>
+            <th>Sản phẩm</th>
+            <th>ĐVT</th>
+            <th class="right">Đơn giá</th>
+            <th class="right">SL</th>
+            <th class="right">Thành tiền</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="item, idx : ${order.items}">
+            <td th:text="${idx.count}">1</td>
+            <td><strong th:text="${item.productName}"></strong></td>
+            <td th:text="${item.productUnit}"></td>
+            <td class="right" th:text="${#numbers.formatInteger(item.unitPrice, 1, 'POINT')} + '₫'"></td>
+            <td class="right" th:text="${item.quantity}"></td>
+            <td class="right"><strong th:text="${#numbers.formatInteger(item.subtotal, 1, 'POINT')} + '₫'"></strong></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="totals">
+        <div class="totals-row">
+            <span>Tạm tính</span>
+            <strong th:text="${#numbers.formatInteger(order.subtotalAmountValue, 1, 'POINT')} + '₫'"></strong>
+        </div>
+        <div class="totals-row" th:if="${order.discountAmountValue > 0}" style="color: #15803d;">
+            <span>Giảm giá (<span th:text="${order.voucherCode}"></span>)</span>
+            <strong th:text="'-' + ${#numbers.formatInteger(order.discountAmountValue, 1, 'POINT')} + '₫'"></strong>
+        </div>
+        <div class="totals-row">
+            <span>Phí giao hàng</span>
+            <strong>Miễn phí</strong>
+        </div>
+        <div class="totals-row totals-grand">
+            <span>TỔNG THANH TOÁN</span>
+            <span th:text="${#numbers.formatInteger(order.totalAmount, 1, 'POINT')} + '₫'"></span>
+        </div>
+    </div>
+
+    <div class="qr-block" th:if="${order.paymentMethod.name() == 'BANK_TRANSFER'}">
+        <img th:src="${vietQrUrl}" alt="VietQR" style="width: 110px; border-radius: 8px; background: #fff; padding: 4px;">
+        <div class="meta">
+            <strong style="color: #15803d;">Thông tin chuyển khoản VietQR:</strong><br>
+            Ngân hàng: <strong th:text="${bankConfig.bankName}"></strong><br>
+            STK: <strong th:text="${bankConfig.accountNumber}"></strong> — <strong th:text="${bankConfig.accountName}"></strong><br>
+            Nội dung CK: <strong th:text="${transferContent}"></strong>
+        </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 26px; font-size: 12px; color: #64748b;">
+        Cảm ơn Quý khách đã tin tưởng mua sắm tại Tạp Hóa Xanh!
+    </div>
+</div>
+
+</body>
+</html>

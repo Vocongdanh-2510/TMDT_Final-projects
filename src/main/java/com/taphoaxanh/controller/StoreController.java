@@ -6,11 +6,14 @@ import com.taphoaxanh.model.Customer;
 import com.taphoaxanh.model.CustomerOrder;
 import com.taphoaxanh.model.PaymentMethod;
 import com.taphoaxanh.model.Product;
+import com.taphoaxanh.model.ProductReview;
 import com.taphoaxanh.repository.CustomerRepository;
+import com.taphoaxanh.repository.ProductReviewRepository;
 import com.taphoaxanh.service.CartService;
 import com.taphoaxanh.service.CatalogService;
 import com.taphoaxanh.service.OrderService;
 import com.taphoaxanh.service.VietQrService;
+import com.taphoaxanh.service.VoucherService;
 import com.taphoaxanh.util.AppUtils;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -28,17 +31,23 @@ public class StoreController {
     private final OrderService orderService;
     private final VietQrService vietQrService;
     private final CustomerRepository customerRepository;
+    private final VoucherService voucherService;
+    private final ProductReviewRepository reviewRepository;
 
     public StoreController(CatalogService catalogService,
                            CartService cartService,
                            OrderService orderService,
                            VietQrService vietQrService,
-                           CustomerRepository customerRepository) {
+                           CustomerRepository customerRepository,
+                           VoucherService voucherService,
+                           ProductReviewRepository reviewRepository) {
         this.catalogService = catalogService;
         this.cartService = cartService;
         this.orderService = orderService;
         this.vietQrService = vietQrService;
         this.customerRepository = customerRepository;
+        this.voucherService = voucherService;
+        this.reviewRepository = reviewRepository;
     }
 
     @GetMapping("/")
@@ -75,9 +84,39 @@ public class StoreController {
             ra.addFlashAttribute("errorMessage", "Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.");
             return "redirect:/";
         }
+        List<ProductReview> reviews = reviewRepository.findByProductIdOrderByCreatedAtDesc(product.getId());
+        double avgRating = reviews.isEmpty() ? 5.0
+                : Math.round(reviews.stream().mapToInt(ProductReview::getRating).average().orElse(5.0) * 10.0) / 10.0;
+
         model.addAttribute("product", product);
         model.addAttribute("relatedProducts", catalogService.findRelatedProducts(product));
+        model.addAttribute("reviews", reviews);
+        model.addAttribute("averageRating", avgRating);
         return "store/product-detail";
+    }
+
+    @PostMapping("/product/{id}/review")
+    public String submitReview(@PathVariable Long id,
+                               @RequestParam int rating,
+                               @RequestParam String comment,
+                               HttpSession session,
+                               RedirectAttributes ra) {
+        Customer customer = getLoggedInCustomer(session);
+        if (customer == null || !customer.isProfileComplete()) {
+            ra.addFlashAttribute("infoMessage", "Vui lòng đăng nhập bằng SĐT để gửi đánh giá sản phẩm.");
+            return "redirect:/login?next=/product/" + id;
+        }
+        Product product = catalogService.findProductById(id).orElse(null);
+        if (product == null) {
+            return "redirect:/";
+        }
+        if (comment == null || comment.isBlank()) {
+            ra.addFlashAttribute("errorMessage", "Vui lòng nhập nội dung nhận xét.");
+            return "redirect:/product/" + id;
+        }
+        reviewRepository.save(new ProductReview(product, customer.getFullName(), customer.getPhone(), rating, comment.trim()));
+        ra.addFlashAttribute("successMessage", "Cảm ơn bạn đã gửi đánh giá sản phẩm!");
+        return "redirect:/product/" + id;
     }
 
     @GetMapping("/cart")
@@ -117,12 +156,14 @@ public class StoreController {
         model.addAttribute("bankConfig", vietQrService.getActiveConfig());
         model.addAttribute("transferContent", transferContent);
         model.addAttribute("vietQrUrl", vietQrService.buildQrImageUrl(totalAmount, transferContent));
+        model.addAttribute("activeVouchers", voucherService.findActiveVouchers());
         return "store/checkout";
     }
 
     @PostMapping("/checkout")
     public String submitCheckout(@RequestParam(defaultValue = "COD") PaymentMethod paymentMethod,
                                  @RequestParam(required = false) String note,
+                                 @RequestParam(required = false) String voucherCode,
                                  HttpSession session,
                                  Model model,
                                  RedirectAttributes ra) {
@@ -146,11 +187,12 @@ public class StoreController {
         form.setCustomerAddress(customer.getAddress());
         form.setPaymentMethod(paymentMethod);
         form.setNote(note);
+        form.setVoucherCode(voucherCode);
 
         try {
             CustomerOrder order = orderService.placeOrder(form, session);
             return "redirect:/order-success/" + order.getOrderCode();
-        } catch (IllegalStateException ex) {
+        } catch (IllegalStateException | IllegalArgumentException ex) {
             long totalAmount = cartService.getTotalAmount(session);
             String transferContent = AppUtils.toAsciiUpper(customer.getFullName()) + " THANH TOAN";
             model.addAttribute("errorMessage", ex.getMessage());
@@ -161,8 +203,24 @@ public class StoreController {
             model.addAttribute("bankConfig", vietQrService.getActiveConfig());
             model.addAttribute("transferContent", transferContent);
             model.addAttribute("vietQrUrl", vietQrService.buildQrImageUrl(totalAmount, transferContent));
+            model.addAttribute("activeVouchers", voucherService.findActiveVouchers());
             return "store/checkout";
         }
+    }
+
+    @GetMapping("/orders/{orderCode}/invoice")
+    public String customerInvoice(@PathVariable String orderCode, Model model, RedirectAttributes ra) {
+        CustomerOrder order = orderService.findByOrderCode(orderCode).orElse(null);
+        if (order == null) {
+            ra.addFlashAttribute("errorMessage", "Không tìm thấy hóa đơn.");
+            return "redirect:/";
+        }
+        String transferContent = AppUtils.toAsciiUpper(order.getCustomerName()) + " " + order.getOrderCode();
+        model.addAttribute("order", order);
+        model.addAttribute("bankConfig", vietQrService.getActiveConfig());
+        model.addAttribute("transferContent", transferContent);
+        model.addAttribute("vietQrUrl", vietQrService.buildQrImageUrl(order.getTotalAmount(), transferContent));
+        return "admin/invoice";
     }
 
     @GetMapping("/order-success/{orderCode}")

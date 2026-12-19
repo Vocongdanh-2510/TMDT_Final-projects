@@ -1,37 +1,37 @@
 # 🛒 Tạp Hóa Xanh — Website Bán Tạp Hóa Trực Tuyến
 
-> Ứng dụng thương mại điện tử bán tạp hóa trực tuyến hoàn chỉnh, xây dựng bằng **Java 17 + Spring Boot 3.4.5 + Thymeleaf + H2 Embedded Database**. Thiết kế chuẩn mực để mở và chạy ngay chỉ với **1 nút bấm Run trên IntelliJ IDEA**, không cần cài đặt MySQL hay máy chủ ngoài.
+> Ứng dụng thương mại điện tử **Website Bán Tạp Hóa Trực Tuyến** hoàn chỉnh bằng **Java 17 + Spring Boot 3.4.5 + Thymeleaf + H2 Embedded Database**. Thiết kế chuẩn để mở và chạy ngay chỉ với **1 nút bấm Run trên IntelliJ IDEA** (tự động nạp dữ liệu mẫu và tự động mở trình duyệt tại `http://localhost:8080`).
 
 ---
 
-## 1. Tổng quan & Công nghệ sử dụng
+## 1. Công nghệ & Cấu hình hệ thống
 
-| Thành phần | Công nghệ / Phiên bản | Ghi chú |
+| Thành phần | Công nghệ / Phiên bản | Mô tả |
 |---|---|---|
 | **Ngôn ngữ** | Java 17 (`--release 17`) | Tương thích mượt trên cả **JDK 17** và **JDK 27**, không dùng Lombok |
-| **Framework** | Spring Boot `3.4.5` | Spring Web MVC, Spring Data JPA, Bean Validation |
-| **Giao diện (UI)** | Thymeleaf + CSS3 + Vanilla JS | Responsive Desktop & Mobile, giỏ hàng AJAX mượt mà |
-| **Cơ sở dữ liệu** | H2 Embedded Database (File mode) | Lưu tại `./data/taphoa_db.mv.db`, tự động tạo bảng & dữ liệu mẫu |
+| **Backend Framework** | Spring Boot `3.4.5` | Spring Web MVC, Spring Data JPA, Bean Validation |
+| **Frontend (UI/UX)** | Thymeleaf + CSS3 + Vanilla JS + Chart.js | Giao diện xanh lá – cam hiện đại, Responsive Desktop & Mobile, AJAX mượt mà |
+| **Cơ sở dữ liệu** | H2 Embedded Database (File mode) | Lưu file tại `./data/taphoa_db.mv.db`, tự tạo bảng & nạp dữ liệu mẫu ở lần chạy đầu |
 | **Build Tool** | Maven + Maven Wrapper (`mvnw.cmd`) | Tích hợp sẵn Maven `3.9.9`, không cần cài Maven toàn cục |
-| **Auto-Browser** | `ApplicationReadyEvent` (`BrowserLauncher`) | Tự động mở `http://localhost:8080` khi server khởi động xong |
+| **Thanh toán QR** | VietQR QuickLink (`VietQrService`) | Tự động sinh mã QR chuyển khoản ngân hàng đúng số tiền & tên khách hàng |
+| **Tự động mở Web** | `ApplicationReadyEvent` (`BrowserLauncher`) | Tự mở trình duyệt mặc định trỏ tới `http://localhost:8080` khi server sẵn sàng |
 
 ---
 
-## 2. Hướng dẫn cài đặt & Chạy dự án
+## 2. Hướng dẫn chạy nhanh
 
-### Cách 1: Chạy trực tiếp trên IntelliJ IDEA (Khuyến nghị)
-1. Mở **IntelliJ IDEA** → Chọn **Open** → Trỏ tới thư mục dự án `Final_projects`.
-2. Đợi IntelliJ tự động nhận diện `pom.xml` và đồng bộ dependency Maven.
-3. *(Tùy chọn)* Vào **File → Project Structure → Project SDK** chọn **JDK 17** (hoặc dùng JDK 27 sẵn có đều tương thích).
-4. Mở file `src/main/java/com/taphoaxanh/TapHoaOnlineApplication.java` và bấm nút **Run (▶)** ở hàm `main`.
-5. Server khởi động xong sẽ **tự động mở trình duyệt mặc định** tại `http://localhost:8080`.
+### Cách 1: Chạy trực tiếp trên IntelliJ IDEA (Khuyến nghị — 1 nút bấm Run)
+1. Mở **IntelliJ IDEA** → Chọn **Open** → Trỏ tới thư mục `Final_projects`.
+2. Đợi IntelliJ đồng bộ `pom.xml` tự động (vài giây).
+3. Chọn cấu hình **`TapHoaOnlineApplication`** trên thanh công cụ (hoặc mở `src/main/java/com/taphoaxanh/TapHoaOnlineApplication.java`) và bấm **▶ Run**.
+4. Trình duyệt mặc định sẽ **tự động bật thẳng vào `http://localhost:8080`**.
 
 ### Cách 2: Chạy bằng Terminal (Windows PowerShell)
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
-### Cách 3: Đóng gói & chạy file JAR độc lập
+### Cách 3: Đóng gói & chạy file JAR
 ```powershell
 .\mvnw.cmd clean package
 java -jar target/taphoa-online-1.0.0.jar
@@ -39,103 +39,129 @@ java -jar target/taphoa-online-1.0.0.jar
 
 ---
 
-## 3. Đường dẫn truy cập & Tài khoản mặc định
+## 3. Đường dẫn truy cập & Dữ liệu đăng nhập thử nhanh
 
 | Khu vực | Đường dẫn | Tài khoản / Dữ liệu thử nhanh |
 |---|---|---|
-| **Trang Khách hàng (Storefront)** | http://localhost:8080 | Không cần đăng nhập, mua hàng ngay |
-| **Giỏ hàng** | http://localhost:8080/cart | Thêm/sửa/xóa sản phẩm bằng AJAX |
+| **Trang Khách hàng (Storefront)** | http://localhost:8080 | Mua sắm, lọc, tìm kiếm ngay không cần đăng nhập |
+| **Đăng nhập Khách hàng (SĐT + OTP)** | http://localhost:8080/login | SĐT mẫu có sẵn hồ sơ: `0918765432` hoặc `0901234567` (hoặc nhập SĐT mới bất kỳ) |
+| **Giỏ hàng** | http://localhost:8080/cart | Cập nhật số lượng / xóa sản phẩm bằng AJAX |
+| **Thanh toán 1 chạm + Voucher + VietQR** | http://localhost:8080/checkout | Mã giảm giá mẫu: **`GIAM10K`**, **`TAPHOA15`** |
 | **Tra cứu đơn hàng** | http://localhost:8080/orders/track | Mã mẫu: `THX-20261216-1002` hoặc SĐT `0918765432` |
-| **Trang Quản trị (Admin)** | http://localhost:8080/admin | Tài khoản: **`admin`** / Mật khẩu: **`123456`** |
-| **H2 Database Console** | http://localhost:8080/h2-console | JDBC URL: `jdbc:h2:file:./data/taphoa_db`, User: `sa`, Pass: *(trống)* |
+| **Trang Quản trị viên (Admin)** | http://localhost:8080/admin | Tài khoản: **`admin`** / Mật khẩu: **`123456`** |
+| **H2 Database Console** | http://localhost:8080/h2-console | JDBC URL: `jdbc:h2:file:./data/taphoa_db`, User: `sa`, Password: *(để trống)* |
 
 ---
 
-## 4. Chi tiết các chức năng trong hệ thống
+## 4. Danh sách đầy đủ các thành phần chức năng
 
 ### A. Trang Khách hàng (Storefront)
-- **Trang chủ (`/`):** Banner khuyến mãi, thanh 5 danh mục hàng hóa, khu vực sản phẩm nổi bật bán chạy và toàn bộ gian hàng tạp hóa.
-- **Tìm kiếm, Lọc & Sắp xếp:** Tìm theo tên sản phẩm, lọc theo danh mục, sắp xếp theo giá tăng/giảm, tên A→Z hoặc mới nhất.
-- **Chi tiết sản phẩm (`/product/{id}`):** Hiển thị ảnh bao bì minh họa, giá bán VNĐ, % giảm giá, đơn vị tính (`gói`, `chai`, `lon`, `lốc`, `túi 5kg`...), số lượng tồn kho, mô tả chi tiết và gợi ý sản phẩm cùng danh mục.
-- **Giỏ hàng mượt mà (`/cart` & `/api/cart/**`):** Thêm vào giỏ từ bất kỳ trang nào kèm thông báo Toast, tăng/giảm số lượng, xóa mặt hàng và tự động tính tổng tiền không cần reload trang.
-- **Đăng nhập Khách hàng bằng SĐT & SMS OTP (`/login`, `/account`):**
-  - Khách hàng chỉ cần nhập **Số điện thoại**, nhận mã **OTP 6 chữ số qua SMS** (hiển thị ngay khung tin nhắn SMS Demo + log Console IntelliJ để test cục bộ tức thì, kiến trúc `OtpService` sẵn sàng nối API eSMS/SpeedSMS/Twilio) và xác nhận đăng nhập.
-  - Khách mới nhập Họ tên & Địa chỉ giao hàng **1 lần duy nhất** (lưu vào bảng `customers`); khách cũ tự động tải thông tin và xem lịch sử đơn hàng của mình.
-- **Thanh toán nhanh 1 chạm & VietQR tự điền tên khách (`/checkout`, `/order-success/{orderCode}`):**
-  - **Không cần nhập lại thông tin khi thanh toán** — hệ thống tự động lấy Họ tên, SĐT và Địa chỉ từ tài khoản khách đã đăng nhập OTP.
-  - Hỗ trợ **COD** hoặc **Chuyển khoản VietQR**: tự động sinh mã QR theo đúng số tiền và **tự động điền sẵn Tên khách hàng + Mã đơn hàng** vào nội dung chuyển khoản (VD: `TRAN THI LAN ANH THX-20261217-XXXX`), đồng thời **tự động trừ tồn kho** ngay khi đặt đơn.
-- **Tra cứu đơn hàng (`/orders/track`):** Kiểm tra tiến trình giao hàng (`Chờ xác nhận → Đang giao → Hoàn thành / Đã hủy`) bằng Mã đơn hàng hoặc Số điện thoại.
 
-### B. Trang Quản trị viên (Admin Panel — `/admin`)
-Toàn bộ đường dẫn `/admin/**` được bảo vệ bằng `AdminAuthInterceptor` (xác thực qua `HttpSession`, mật khẩu băm SHA-256 + Salt). Các chức năng cơ bản đầy đủ của một quản trị viên gồm:
-
-| Module | Đường dẫn | Chức năng chi tiết |
-|---|---|---|
-| **1. Đăng nhập / Đăng xuất** | `/admin/login`, `/admin/logout` | Xác thực phiên quản trị viên với tài khoản mặc định `admin` / `123456`. |
-| **2. Tổng quan (Dashboard)** | `/admin` | Thống kê nhanh **Doanh thu đã hoàn thành**, tổng giá trị đơn hợp lệ, **số đơn hàng mới (Chờ xác nhận)**, tổng mặt hàng, **bảng cảnh báo hàng sắp hết (`tồn kho ≤ 10`)** và danh sách đơn hàng gần đây. |
-| **3. Quản lý Sản phẩm & Kho** | `/admin/products` | - **CRUD đầy đủ:** Thêm mới (`/new`), chỉnh sửa (`/{id}/edit`), xóa sản phẩm (`/{id}/delete`).<br>- **Tải ảnh trực tiếp từ máy tính** (lưu tại `/uploads/**`) hoặc nhập URL ảnh.<br>- **Cập nhật nhanh số lượng tồn kho** ngay trên bảng danh sách.<br>- **Bật / Tắt trạng thái bán** (`Đang bán` / `Đang ẩn`) bằng 1 cú nhấp chuột.<br>- Lọc sản phẩm theo từ khóa và danh mục. |
-| **4. Quản lý Danh mục** | `/admin/categories` | Thêm, sửa, sắp xếp thứ tự hiển thị, đổi icon emoji và xóa danh mục (có kiểm tra ràng buộc không cho xóa danh mục đang chứa sản phẩm). |
-| **5. Quản lý Đơn hàng** | `/admin/orders`, `/admin/orders/{id}` | - Lọc đơn hàng theo trạng thái (`Chờ xác nhận`, `Đang giao`, `Hoàn thành`, `Đã hủy`) hoặc theo số điện thoại khách.<br>- Xem chi tiết hóa đơn từng mặt hàng, địa chỉ, phương thức thanh toán.<br>- Cập nhật trạng thái nhanh; **tự động hoàn lại tồn kho** khi chuyển đơn sang `Đã hủy` và trừ lại nếu mở lại đơn. |
-| **6. Quản lý Khách hàng** | `/admin/customers` | Tổng hợp danh sách khách hàng đã đặt mua (gom theo SĐT), hiển thị địa chỉ gần nhất, tổng số đơn, tổng chi tiêu (VNĐ), tìm kiếm theo tên/SĐT và liên kết xem toàn bộ lịch sử đơn của khách. |
-| **7. Cấu hình Ngân hàng & VietQR** | `/admin/bank-config` | Cài đặt ngân hàng (hỗ trợ TPBank, Vietcombank, MB Bank, Techcombank, BIDV, ACB...), số tài khoản, tên chủ tài khoản, mẫu QR và xem trước mã VietQR thực tế ngay trong trang quản trị. |
-| **8. Tài khoản Quản trị** | `/admin/account` | Xem thông tin tài khoản quản trị đang đăng nhập và **đổi mật khẩu** (xác minh mật khẩu cũ, kiểm tra độ dài tối thiểu 6 ký tự). |
+| STT | Thành phần chức năng | Đường dẫn | Mô tả chi tiết |
+|---|---|---|---|
+| 1 | **Trang chủ & Gian hàng** | `/` | Banner khuyến mãi, thanh 5 danh mục hàng hóa, khu vực sản phẩm nổi bật bán chạy và toàn bộ danh sách sản phẩm kèm ảnh bao bì SVG. |
+| 2 | **Tìm kiếm, Lọc & Sắp xếp** | `/?keyword=...&categoryId=...&sort=...` | Tìm theo tên/mô tả sản phẩm, lọc theo danh mục, sắp xếp theo nổi bật, giá tăng dần, giá giảm dần, tên A→Z, mới nhất. |
+| 3 | **Chi tiết sản phẩm & Đánh giá ⭐** | `/product/{id}`, `POST /product/{id}/review` | Hiển thị ảnh lớn, giá bán VNĐ, giá gốc & % giảm giá, đơn vị tính (`gói`, `chai`, `lon`, `lốc`, `túi 5kg`...), tồn kho thực tế, sản phẩm cùng danh mục, **điểm sao trung bình (1–5 ⭐)**, danh sách nhận xét và form gửi đánh giá. |
+| 4 | **Giỏ hàng AJAX mượt mà** | `/cart`, `/api/cart/**` | Thêm vào giỏ từ mọi trang kèm thông báo Toast, cập nhật số lượng `+/-`, xóa mặt hàng, kiểm tra giới hạn tồn kho và tự động tính tổng tiền không cần tải lại trang. |
+| 5 | **Đăng nhập Khách hàng bằng SĐT + SMS OTP** | `/login`, `/login/send-otp`, `/login/verify-otp` | Nhập SĐT Việt Nam → sinh mã **OTP 6 chữ số** (hiệu lực 3 phút, tối đa 5 lần nhập sai) → hiển thị khung SMS Demo (kèm nút **Điền nhanh**) & ghi log Console IntelliJ. |
+| 6 | **Hồ sơ & Lịch sử đơn của Khách hàng** | `/account`, `/account/profile`, `/logout` | Khách mới nhập Họ tên & Địa chỉ giao hàng **1 lần duy nhất**; khách cũ tự động nạp thông tin nhận hàng và xem toàn bộ lịch sử đơn hàng của mình. |
+| 7 | **Thanh toán nhanh 1 chạm + Mã giảm giá (Voucher)** | `/checkout`, `POST /api/voucher/apply` | Tự động điền Họ tên, SĐT, Địa chỉ từ tài khoản đã xác thực OTP (không cần nhập lại). Hỗ trợ áp dụng Voucher (`GIAM10K`, `TAPHOA15`) tính giảm giá trực tiếp bằng AJAX và **tự động trừ tồn kho** khi đặt đơn. |
+| 8 | **Thanh toán chuyển khoản tự sinh mã VietQR** | `/checkout`, `/order-success/{orderCode}` | Hỗ trợ **COD** và **Chuyển khoản VietQR**: tự động sinh mã QR theo cấu hình ngân hàng (mặc định **TPBank `0766959252` — `VO CONG DANH`**), tự động điền đúng **số tiền sau giảm giá** và **Tên khách hàng + Mã đơn (`THX-...`)** trong nội dung chuyển khoản, kèm nút sao chép nhanh. |
+| 9 | **In hóa đơn / Lưu PDF (Khách hàng)** | `/orders/{orderCode}/invoice` | Mở trang hóa đơn chuẩn in ấn (`@media print`) gồm chi tiết mặt hàng, giảm giá Voucher, tổng thanh toán và mã VietQR. |
+| 10 | **Tra cứu trạng thái đơn hàng** | `/orders/track` | Tra cứu bằng **Mã đơn hàng (`THX-...`)** hoặc **Số điện thoại**, hiển thị thanh tiến trình (`Chờ xác nhận → Đang giao → Hoàn thành / Đã hủy`) và chi tiết hóa đơn. |
+| 11 | **Trang thông báo lỗi thân thiện** | `/error` | Thay thế Whitelabel Error Page bằng giao diện tiếng Việt gọn đẹp kèm nút quay về Trang chủ / Admin. |
 
 ---
 
-## 5. Cấu trúc thư mục dự án
+### B. Trang Quản trị viên (Admin Panel — `/admin`)
+> Toàn bộ đường dẫn `/admin/**` được bảo vệ bởi `AdminAuthInterceptor` (xác thực phiên `HttpSession`, mật khẩu băm `SHA-256 + Salt`).
+
+| STT | Module quản trị | Đường dẫn | Chức năng chi tiết |
+|---|---|---|---|
+| 1 | **Đăng nhập / Đăng xuất Admin** | `/admin/login`, `/admin/logout` | Xác thực quản trị viên với tài khoản mặc định `admin` / `123456`. |
+| 2 | **Tổng quan & Biểu đồ (Dashboard)** | `/admin` | - 4 thẻ thống kê nhanh: **Doanh thu hoàn thành**, **Đơn hàng mới (Chờ xác nhận)**, **Tổng sản phẩm**, **Cảnh báo hàng sắp hết (`≤ 10`)**.<br>- **Biểu đồ cột Doanh thu 7 ngày gần nhất** & **Biểu đồ tròn Cơ cấu trạng thái đơn** (Chart.js).<br>- Bảng cảnh báo tồn kho thấp & danh sách đơn hàng gần đây. |
+| 3 | **Quản lý Sản phẩm & Tồn kho** | `/admin/products`, `/new`, `/{id}/edit`, `/{id}/stock`, `/{id}/toggle-active`, `/{id}/delete` | - **CRUD đầy đủ** sản phẩm (tên, giá bán, giá gốc khuyến mãi, đơn vị tính, tồn kho, danh mục, nổi bật).<br>- **Tải ảnh trực tiếp từ máy tính** (lưu tại `/uploads/**`) hoặc nhập URL.<br>- **Cập nhật nhanh tồn kho** ngay trên bảng danh sách.<br>- **Bật / Tắt trạng thái Đang bán / Đang ẩn** bằng 1 cú nhấp chuột.<br>- Lọc sản phẩm theo tên và danh mục. |
+| 4 | **Quản lý Danh mục** | `/admin/categories`, `/save`, `/{id}/delete` | Thêm, sửa, đổi biểu tượng emoji, sắp xếp thứ tự hiển thị và xóa danh mục (có kiểm tra ràng buộc nếu danh mục đang chứa sản phẩm). |
+| 5 | **Quản lý Đơn hàng, In hóa đơn & Xuất Excel** | `/admin/orders`, `/{id}`, `/{id}/status`, `/{id}/invoice`, `/export` | - Lọc đơn theo trạng thái hoặc theo SĐT khách hàng.<br>- Xem chi tiết đơn hàng & cập nhật trạng thái (`Chờ xác nhận → Đang giao → Hoàn thành / Đã hủy`).<br>- **Tự động hoàn lại tồn kho** khi hủy đơn và trừ lại nếu mở lại đơn.<br>- **🖨️ In hóa đơn / Lưu PDF** chuẩn in ấn.<br>- **📊 Xuất Excel (CSV chuẩn UTF-8 BOM)** toàn bộ danh sách đơn hàng. |
+| 6 | **Quản lý Mã giảm giá (Voucher)** | `/admin/vouchers`, `/save`, `/{id}/toggle`, `/{id}/delete` | Tạo mã khuyến mãi giảm tiền trực tiếp (VNĐ) hoặc giảm phần trăm (%), cấu hình đơn tối thiểu, mức giảm tối đa, giới hạn lượt dùng, ngày hết hạn và bật/tắt nhanh. |
+| 7 | **Quản lý Khách hàng** | `/admin/customers` | Tổng hợp khách hàng đã đặt mua (gom theo SĐT), thống kê tổng số đơn, tổng chi tiêu (VNĐ), ngày đặt gần nhất, tìm kiếm theo tên/SĐT và nút **Xem đơn** lọc thẳng lịch sử mua hàng. |
+| 8 | **Cấu hình Ngân hàng & VietQR** | `/admin/bank-config` | Chọn ngân hàng (14 ngân hàng phổ biến: TPBank, Vietcombank, MB Bank, Techcombank, VietinBank, BIDV, ACB...), nhập STK, tên chủ tài khoản (tự chuẩn hóa chữ hoa không dấu), chọn mẫu QR và **xem trước mã VietQR thực tế** ngay trên trang. |
+| 9 | **Tài khoản Quản trị & Đổi mật khẩu** | `/admin/account`, `/admin/account/password` | Xem thông tin tài khoản Admin đang đăng nhập và đổi mật khẩu bảo mật (xác nhận mật khẩu hiện tại, tối thiểu 6 ký tự). |
+
+---
+
+### C. Danh sách REST API nội bộ (AJAX)
+
+| Method | Endpoint | Chức năng |
+|---|---|---|
+| `POST` | `/api/cart/add` | Thêm sản phẩm vào giỏ hàng (kiểm tra tồn kho), trả về tổng số lượng & tổng tiền |
+| `POST` | `/api/cart/update` | Cập nhật số lượng sản phẩm trong giỏ hàng |
+| `POST` | `/api/cart/remove` | Xóa 1 sản phẩm khỏi giỏ hàng |
+| `POST` | `/api/cart/clear` | Làm trống giỏ hàng |
+| `GET` | `/api/cart/summary` | Lấy trạng thái tóm tắt giỏ hàng hiện tại |
+| `POST` | `/api/voucher/apply` | Kiểm tra mã giảm giá, trả về mức giảm, tổng tiền mới và URL VietQR cập nhật |
+
+---
+
+## 5. Thiết kế Cơ sở dữ liệu (H2 Embedded — 9 bảng)
+
+| Tên bảng | Entity Java | Vai trò |
+|---|---|---|
+| `categories` | `Category` | Danh mục hàng hóa tạp hóa (5 danh mục mẫu) |
+| `products` | `Product` | Mặt hàng tạp hóa, giá bán, tồn kho, ảnh bao bì (20 sản phẩm mẫu) |
+| `customers` | `Customer` | Tài khoản khách hàng đăng nhập bằng SĐT & SMS OTP |
+| `orders` | `CustomerOrder` | Đơn đặt hàng, phương thức thanh toán, voucher, giảm giá, trạng thái |
+| `order_items` | `OrderItem` | Chi tiết từng sản phẩm thuộc đơn hàng |
+| `vouchers` | `Voucher` | Mã giảm giá khuyến mãi (`GIAM10K`, `TAPHOA15`...) |
+| `product_reviews` | `ProductReview` | Đánh giá sao (1–5 ⭐) và bình luận sản phẩm |
+| `bank_configs` | `BankConfig` | Cấu hình ngân hàng nhận tiền VietQR |
+| `admin_users` | `AdminUser` | Tài khoản quản trị viên (`admin` / `123456`, băm SHA-256 + Salt) |
+
+> **Dữ liệu mẫu tự động nạp (`DataSeeder`):** 5 danh mục (*Đồ uống*, *Mì & Thực phẩm khô*, *Gia vị & Dầu ăn*, *Bánh kẹo & Ăn vặt*, *Nhu yếu phẩm & Gia dụng*), 20 sản phẩm Việt Nam quen thuộc (*Mì Hảo Hảo, Gạo ST25 Ông Cua, Nước mắm Nam Ngư, Dầu ăn Neptune, Coca-Cola, Sữa Vinamilk, Nước giặt OMO, Choco-Pie...*), 2 khách hàng mẫu, 2 đơn hàng mẫu, 2 voucher (`GIAM10K`, `TAPHOA15`), 4 đánh giá mẫu và cấu hình VietQR TPBank.
+
+---
+
+## 6. Cấu trúc thư mục dự án
 
 ```text
 Final_projects/
-├── pom.xml                                  # Cấu hình Maven & Spring Boot 3.4.5
-├── mvnw / mvnw.cmd                          # Maven Wrapper (Maven 3.9.9)
-├── README.md                                # Tài liệu hướng dẫn dự án
+├── pom.xml                                    # Maven + Spring Boot 3.4.5 + Java 17
+├── mvnw / mvnw.cmd                            # Maven Wrapper (Maven 3.9.9)
+├── .run/TapHoaOnlineApplication.run.xml       # Cấu hình Run 1 chạm cho IntelliJ IDEA
+├── README.md                                  # Tài liệu tổng quan & danh sách chức năng
 └── src/
     ├── main/
     │   ├── java/com/taphoaxanh/
-    │   │   ├── TapHoaOnlineApplication.java # Điểm khởi chạy chính (Run trong IntelliJ)
+    │   │   ├── TapHoaOnlineApplication.java   # Điểm khởi chạy chính (headless=false)
     │   │   ├── config/
-    │   │   │   ├── AdminAuthInterceptor.java# Bảo vệ khu vực /admin/**
-    │   │   │   ├── BrowserLauncher.java     # Tự động mở trình duyệt khi server sẵn sàng
-    │   │   │   ├── DataSeeder.java          # Tự động nạp 5 danh mục, 20 SP & 2 đơn mẫu
-    │   │   │   └── WebConfig.java           # Cấu hình Interceptor & thư mục /uploads/**
+    │   │   │   ├── AdminAuthInterceptor.java  # Bảo vệ tuyến /admin/**
+    │   │   │   ├── BrowserLauncher.java       # Tự động mở trình duyệt khi server sẵn sàng
+    │   │   │   ├── DataSeeder.java            # Tự nạp toàn bộ dữ liệu mẫu lần đầu
+    │   │   │   └── WebConfig.java             # Đăng ký Interceptor & thư mục /uploads/**
     │   │   ├── controller/
-    │   │   │   ├── StoreController.java     # Trang chủ, chi tiết, giỏ, thanh toán, tra cứu
-    │   │   │   ├── CartApiController.java   # REST API AJAX cho giỏ hàng (/api/cart/**)
-    │   │   │   ├── AdminAuthController.java # Đăng nhập / Đăng xuất Admin
-    │   │   │   ├── AdminController.java     # Dashboard, SP, Danh mục, Đơn, Khách, Tài khoản
-    │   │   │   └── GlobalModelAdvice.java   # Bơm số lượng giỏ hàng & danh mục toàn cục
-    │   │   ├── dto/                         # CartItem, CheckoutForm, CustomerSummary
-    │   │   ├── model/                       # Category, Product, CustomerOrder, OrderItem, AdminUser
-    │   │   ├── repository/                  # Spring Data JPA Repositories
-    │   │   ├── service/                     # CartService, CatalogService, OrderService
-    │   │   └── util/AppUtils.java           # Tạo slug tiếng Việt & mã hóa SHA-256
+    │   │   │   ├── StoreController.java       # Trang chủ, SP, đánh giá, giỏ, thanh toán, hóa đơn, tra cứu
+    │   │   │   ├── CustomerAuthController.java# Đăng nhập SĐT + SMS OTP, hồ sơ khách hàng
+    │   │   │   ├── CartApiController.java     # REST API giỏ hàng AJAX
+    │   │   │   ├── VoucherApiController.java  # REST API áp dụng Voucher + cập nhật VietQR
+    │   │   │   ├── AdminAuthController.java   # Đăng nhập / Đăng xuất Admin
+    │   │   │   ├── AdminController.java       # Dashboard, SP, Danh mục, Đơn, In, CSV, Voucher, Khách, VietQR, Tài khoản
+    │   │   │   └── GlobalModelAdvice.java     # Bơm cartCount, navCategories, currentCustomer toàn cục
+    │   │   ├── dto/                           # CartItem, CheckoutForm, CustomerSummary
+    │   │   ├── model/                         # Category, Product, Customer, CustomerOrder, OrderItem, Voucher, ProductReview, BankConfig, AdminUser
+    │   │   ├── repository/                    # 8 Spring Data JPA Repositories
+    │   │   ├── service/                       # CartService, CatalogService, OrderService, OtpService, VietQrService, VoucherService
+    │   │   └── util/AppUtils.java             # Tạo slug, chuyển tiếng Việt không dấu & SHA-256
     │   └── resources/
-    │       ├── application.properties       # Cấu hình cổng 8080, H2, upload, auto-browser
+    │       ├── application.properties         # Port 8080, H2, cookie-only session, upload, auto-browser
     │       ├── static/
-    │       │   ├── css/style.css            # Giao diện hiện đại xanh lá - cam, responsive
-    │       │   ├── js/app.js                # Xử lý giỏ hàng AJAX, Toast, phương thức TT
-    │       │   └── images/products/*.svg    # 21 ảnh bao bì sản phẩm tạp hóa Việt Nam
+    │       │   ├── css/style.css              # Giao diện Responsive xanh lá – cam
+    │       │   ├── js/app.js                  # AJAX giỏ hàng, Voucher, VietQR, Toast, Copy
+    │       │   └── images/products/*.svg      # 21 hình ảnh bao bì sản phẩm tạp hóa Việt Nam
     │       └── templates/
-    │           ├── fragments/               # Layout dùng chung Storefront & Admin
-    │           ├── store/                   # 6 trang giao diện khách hàng
-    │           └── admin/                   # 8 trang giao diện quản trị viên
-    └── test/                                # Kiểm thử tích hợp Spring Boot
+    │           ├── error.html                 # Trang lỗi tùy chỉnh tiếng Việt
+    │           ├── fragments/                 # store-layout.html, admin-layout.html
+    │           ├── store/                     # index, product-detail, cart, login, account, checkout, order-success, order-track
+    │           └── admin/                     # login, dashboard, products, product-form, categories, orders, order-detail, invoice, vouchers, customers, bank-config, account
+    └── test/
+        └── java/com/taphoaxanh/TapHoaOnlineApplicationTests.java # Kiểm thử tự động toàn bộ luồng & routes
 ```
-
----
-
-## 6. Cơ sở dữ liệu & Dữ liệu mẫu (Seed Data)
-
-Ứng dụng sử dụng 7 bảng chính trong H2 Database:
-- `categories`: Danh mục hàng hóa (`id`, `name`, `slug`, `icon`, `description`, `display_order`).
-- `products`: Mặt hàng tạp hóa (`id`, `name`, `slug`, `price`, `original_price`, `unit`, `stock`, `image_url`, `description`, `featured`, `active`, `category_id`).
-- `customers`: Tài khoản khách hàng đăng nhập bằng SĐT + OTP (`id`, `phone`, `full_name`, `address`, `created_at`, `updated_at`).
-- `orders`: Đơn đặt hàng (`id`, `order_code`, `customer_name`, `customer_phone`, `customer_address`, `note`, `payment_method`, `status`, `total_amount`, `created_at`, `updated_at`).
-- `order_items`: Chi tiết từng sản phẩm trong đơn (`id`, `order_id`, `product_id`, `product_name`, `product_unit`, `unit_price`, `quantity`, `subtotal`).
-- `admin_users`: Tài khoản quản trị viên (`id`, `username`, `password_hash`, `full_name`).
-- `bank_configs`: Cấu hình ngân hàng nhận tiền VietQR (`id`, `bank_code`, `bank_name`, `account_number`, `account_name`, `qr_template`).
-
-Khi chạy lần đầu, `DataSeeder` tự động nạp sẵn:
-- **5 danh mục:** *Đồ uống*, *Mì & Thực phẩm khô*, *Gia vị & Dầu ăn*, *Bánh kẹo & Ăn vặt*, *Nhu yếu phẩm & Gia dụng*.
-- **20 sản phẩm quen thuộc:** Coca-Cola, Sữa tươi Vinamilk, Trà Xanh Không Độ, Red Bull, Mì Hảo Hảo, Gạo ST25 Ông Cua, Phở Bò Cung Đình, Miến Phú Hương, Nước mắm Nam Ngư, Dầu ăn Neptune, Hạt nêm Knorr, Tương ớt Chin-su, Choco-Pie Orion, Cosy Marie, Snack O'Star, Chupa Chups, Nước giặt OMO Matic, Nước rửa chén Sunlight, Giấy Pulppy, Kem đánh răng P/S.
-- **2 đơn hàng mẫu** (`THX-20261215-1001` đã hoàn thành và `THX-20261216-1002` chờ xác nhận) để Dashboard và tính năng Tra cứu có dữ liệu trực quan ngay lập tức.

@@ -40,6 +40,15 @@ public class CustomerOrder {
     @Column(nullable = false)
     private long totalAmount;
 
+    @Column
+    private Long subtotalAmount;
+
+    @Column
+    private Long discountAmount = 0L;
+
+    @Column(length = 40)
+    private String voucherCode;
+
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -131,6 +140,38 @@ public class CustomerOrder {
 
     public void setTotalAmount(long totalAmount) {
         this.totalAmount = totalAmount;
+    }
+
+    public long getSubtotalAmountValue() {
+        return subtotalAmount != null ? subtotalAmount : totalAmount;
+    }
+
+    public Long getSubtotalAmount() {
+        return subtotalAmount;
+    }
+
+    public void setSubtotalAmount(Long subtotalAmount) {
+        this.subtotalAmount = subtotalAmount;
+    }
+
+    public long getDiscountAmountValue() {
+        return discountAmount != null ? discountAmount : 0L;
+    }
+
+    public Long getDiscountAmount() {
+        return discountAmount;
+    }
+
+    public void setDiscountAmount(Long discountAmount) {
+        this.discountAmount = discountAmount;
+    }
+
+    public String getVoucherCode() {
+        return voucherCode;
+    }
+
+    public void setVoucherCode(String voucherCode) {
+        this.voucherCode = voucherCode;
     }
 
     public LocalDateTime getCreatedAt() {

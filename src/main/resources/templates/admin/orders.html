@@ -10,8 +10,9 @@
         <div class="section-header">
             <div>
                 <h1 class="section-title">🧾 Quản lý Đơn hàng</h1>
-                <p class="section-sub">Xem chi tiết đơn và cập nhật trạng thái giao hàng</p>
+                <p class="section-sub">Xem chi tiết đơn, in hóa đơn, xuất Excel và cập nhật trạng thái giao hàng</p>
             </div>
+            <a th:href="@{/admin/orders/export}" class="btn btn-primary btn-sm">📊 Xuất Excel (CSV)</a>
         </div>
 
         <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>

@@ -37,6 +37,9 @@
                 </div>
 
                 <div class="detail-meta">
+                    <span class="meta-chip" style="background: #fef9c3; color: #a16207;">
+                        ⭐ <strong th:text="${averageRating}">5.0</strong> (<span th:text="${#lists.size(reviews)}">0</span> đánh giá)
+                    </span>
                     <span class="meta-chip">📏 Đơn vị: <strong th:text="${product.unit}">gói</strong></span>
                     <span class="meta-chip" th:if="${!product.outOfStock}">
                         📦 Tồn kho: <strong th:text="${product.stock} + ' ' + ${product.unit}">100</strong>
@@ -66,6 +69,65 @@
                 </div>
             </div>
         </div>
+
+        <!-- Product Reviews Section -->
+        <section style="margin-top: 32px;">
+            <div class="card">
+                <div class="section-header" style="margin-bottom: 14px;">
+                    <div>
+                        <h2 class="section-title" style="font-size: 20px;">⭐ Đánh giá từ khách hàng (<span th:text="${#lists.size(reviews)}">0</span>)</h2>
+                        <p class="section-sub">Điểm trung bình: <strong style="color: #d97706;" th:text="${averageRating} + ' / 5.0 ★'">5.0 / 5.0 ★</strong></p>
+                    </div>
+                </div>
+
+                <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+                <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+                <div class="two-col-layout">
+                    <div>
+                        <p th:if="${#lists.isEmpty(reviews)}" style="color: var(--slate-500); font-size: 14px;">
+                            Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên chia sẻ cảm nhận!
+                        </p>
+                        <div th:each="rev : ${reviews}" style="padding: 14px 0; border-bottom: 1px solid var(--slate-200);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                <strong th:text="${rev.customerName}">Khách hàng</strong>
+                                <span style="color: #f59e0b; font-weight: 800;"
+                                      th:text="${#strings.repeat('★', rev.rating)} + ${#strings.repeat('☆', 5 - rev.rating)}">★★★★★</span>
+                            </div>
+                            <p style="font-size: 14px; color: var(--slate-700); margin-bottom: 4px;" th:text="${rev.comment}"></p>
+                            <div style="font-size: 11px; color: var(--slate-500);"
+                                 th:text="${#temporals.format(rev.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
+                        </div>
+                    </div>
+
+                    <div style="background: var(--slate-100); padding: 18px; border-radius: 14px;">
+                        <h3 style="font-size: 16px; font-weight: 800; margin-bottom: 12px;">Viết đánh giá của bạn</h3>
+                        <div th:if="${currentCustomer == null}" style="font-size: 14px; color: var(--slate-600);">
+                            <p style="margin-bottom: 12px;">Đăng nhập nhanh bằng SĐT & OTP để gửi đánh giá sản phẩm.</p>
+                            <a th:href="@{/login(next='/product/' + ${product.id})}" class="btn btn-primary btn-sm">📱 Đăng nhập để đánh giá</a>
+                        </div>
+                        <form th:if="${currentCustomer != null}" th:action="@{/product/{id}/review(id=${product.id})}" method="post">
+                            <div class="form-group">
+                                <label for="ratingSelect">Mức độ hài lòng</label>
+                                <select id="ratingSelect" name="rating" class="form-select">
+                                    <option value="5">★★★★★ — Rất hài lòng (5 sao)</option>
+                                    <option value="4">★★★★☆ — Hài lòng (4 sao)</option>
+                                    <option value="3">★★★☆☆ — Bình thường (3 sao)</option>
+                                    <option value="2">★★☆☆☆ — Chưa hài lòng (2 sao)</option>
+                                    <option value="1">★☆☆☆☆ — Rất tệ (1 sao)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="reviewComment">Nhận xét của bạn *</label>
+                                <textarea id="reviewComment" name="comment" class="form-textarea" rows="3"
+                                          placeholder="Chia sẻ trải nghiệm về chất lượng sản phẩm, giao hàng..." required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-sm">📩 Gửi đánh giá</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <!-- Related Products -->
         <section style="margin-top: 36px;" th:if="${!#lists.isEmpty(relatedProducts)}">

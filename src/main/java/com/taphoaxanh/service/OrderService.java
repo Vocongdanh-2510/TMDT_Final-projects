@@ -6,6 +6,7 @@ import com.taphoaxanh.model.CustomerOrder;
 import com.taphoaxanh.model.OrderItem;
 import com.taphoaxanh.model.OrderStatus;
 import com.taphoaxanh.model.Product;
+import com.taphoaxanh.model.Voucher;
 import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.repository.ProductRepository;
 import jakarta.servlet.http.HttpSession;
@@ -26,13 +27,16 @@ public class OrderService {
     private final CustomerOrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final CartService cartService;
+    private final VoucherService voucherService;
 
     public OrderService(CustomerOrderRepository orderRepository,
                         ProductRepository productRepository,
-                        CartService cartService) {
+                        CartService cartService,
+                        VoucherService voucherService) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.cartService = cartService;
+        this.voucherService = voucherService;
     }
 
     @Transactional
@@ -79,7 +83,16 @@ public class OrderService {
             total += item.getSubtotal();
         }
 
-        order.setTotalAmount(total);
+        order.setSubtotalAmount(total);
+        long discount = 0;
+        if (form.getVoucherCode() != null && !form.getVoucherCode().isBlank()) {
+            Voucher voucher = voucherService.validateAndGet(form.getVoucherCode(), total);
+            discount = voucher.calculateDiscount(total);
+            order.setVoucherCode(voucher.getCode());
+            voucherService.markUsed(voucher);
+        }
+        order.setDiscountAmount(discount);
+        order.setTotalAmount(Math.max(0, total - discount));
         CustomerOrder saved = orderRepository.save(order);
         cartService.clearCart(session);
         return saved;

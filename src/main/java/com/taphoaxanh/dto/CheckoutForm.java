@@ -18,6 +18,8 @@ public class CheckoutForm {
 
     private String note;
 
+    private String voucherCode;
+
     private PaymentMethod paymentMethod = PaymentMethod.COD;
 
     public String getCustomerName() {
@@ -50,6 +52,14 @@ public class CheckoutForm {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    public String getVoucherCode() {
+        return voucherCode;
+    }
+
+    public void setVoucherCode(String voucherCode) {
+        this.voucherCode = voucherCode;
     }
 
     public PaymentMethod getPaymentMethod() {

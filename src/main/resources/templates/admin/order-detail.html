@@ -12,7 +12,10 @@
                 <h1 class="section-title" th:text="'🧾 Đơn hàng ' + ${order.orderCode}">Chi tiết đơn</h1>
                 <p class="section-sub" th:text="'Đặt lúc ' + ${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></p>
             </div>
-            <a th:href="@{/admin/orders}" class="btn btn-outline btn-sm">← Danh sách đơn hàng</a>
+            <div style="display: flex; gap: 8px;">
+                <a th:href="@{/admin/orders/{id}/invoice(id=${order.id})}" target="_blank" class="btn btn-primary btn-sm">🖨️ In hóa đơn</a>
+                <a th:href="@{/admin/orders}" class="btn btn-outline btn-sm">← Danh sách đơn hàng</a>
+            </div>
         </div>
 
         <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>

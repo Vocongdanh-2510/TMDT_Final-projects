@@ -61,7 +61,7 @@
                 <div id="bank-info-box" class="bank-info-box">
                     <div style="display: grid; grid-template-columns: 185px 1fr; gap: 16px; align-items: center;">
                         <div style="background: white; padding: 8px; border-radius: 12px; border: 1px solid var(--slate-200); text-align: center;">
-                            <img th:src="${vietQrUrl}" alt="Mã VietQR thanh toán" style="width: 100%; border-radius: 8px;">
+                            <img id="checkout-vietqr-img" th:src="${vietQrUrl}" alt="Mã VietQR thanh toán" style="width: 100%; border-radius: 8px;">
                             <div style="font-size: 11px; color: var(--slate-500); margin-top: 4px;">Quét bằng app Ngân hàng</div>
                         </div>
                         <div style="line-height: 1.9;">
@@ -71,7 +71,7 @@
                             <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 11px; margin-left: 6px;"
                                     th:attr="onclick='copyText(\'' + ${bankConfig.accountNumber} + '\', \'STK\')'">Sao chép</button><br>
                             • Chủ tài khoản: <strong th:text="${bankConfig.accountName}">VO CONG DANH</strong><br>
-                            • Số tiền: <strong style="color: var(--orange-600);" th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</strong><br>
+                            • Số tiền: <strong id="qr-amount-text" style="color: var(--orange-600);" th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</strong><br>
                             • Nội dung CK (tự điền tên khách): <strong style="color: var(--green-700);" th:text="${transferContent}"></strong>
                             <button type="button" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 11px; margin-left: 6px;"
                                     th:attr="onclick='copyText(\'' + ${transferContent} + '\', \'Nội dung CK\')'">Sao chép</button>
@@ -95,9 +95,30 @@
                     </div>
                 </div>
 
+                <!-- Voucher Box -->
+                <div style="border-top: 1px solid var(--slate-200); padding-top: 14px; margin-bottom: 12px;">
+                    <input type="hidden" id="appliedVoucherCode" name="voucherCode" value="">
+                    <label for="voucherCodeInput" style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 6px;">🎟️ Mã giảm giá (Voucher)</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="voucherCodeInput" class="form-input" placeholder="Nhập mã (VD: GIAM10K)" style="flex: 1; text-transform: uppercase;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="applyVoucher()">Áp dụng</button>
+                    </div>
+                    <div th:if="${!#lists.isEmpty(activeVouchers)}" style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;">
+                        <button type="button" th:each="v : ${activeVouchers}"
+                                class="badge badge-completed" style="cursor: pointer; border: 1px dashed #16a34a;"
+                                th:attr="onclick='applyVoucher(\'' + ${v.code} + '\')'"
+                                th:title="${v.description}"
+                                th:text="'🎟️ ' + ${v.code}"></button>
+                    </div>
+                </div>
+
                 <div class="summary-line">
                     <span>Tạm tính</span>
                     <strong th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</strong>
+                </div>
+                <div class="summary-line" id="checkout-discount-row" style="display: none; color: var(--green-700);">
+                    <span>Giảm giá Voucher</span>
+                    <strong id="checkout-discount-amount">-0₫</strong>
                 </div>
                 <div class="summary-line">
                     <span>Phí vận chuyển</span>
@@ -105,7 +126,7 @@
                 </div>
                 <div class="summary-total">
                     <span>Tổng thanh toán</span>
-                    <span th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</span>
+                    <span id="checkout-final-amount" th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</span>
                 </div>
 
                 <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 18px; padding: 14px; font-size: 15px;">

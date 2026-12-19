@@ -80,6 +80,11 @@
                     <strong th:text="${#numbers.formatInteger(item.subtotal, 1, 'POINT')} + '₫'"></strong>
                 </div>
 
+                <div class="summary-line" th:if="${order.discountAmountValue > 0}" style="color: var(--green-700);">
+                    <span>Mã giảm giá (<strong th:text="${order.voucherCode}"></strong>)</span>
+                    <strong th:text="'-' + ${#numbers.formatInteger(order.discountAmountValue, 1, 'POINT')} + '₫'"></strong>
+                </div>
+
                 <div class="summary-total">
                     <span>Tổng thanh toán</span>
                     <span th:text="${#numbers.formatInteger(order.totalAmount, 1, 'POINT')} + '₫'"></span>
@@ -87,6 +92,7 @@
             </div>
 
             <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
+                <a th:href="@{/orders/{code}/invoice(code=${order.orderCode})}" target="_blank" class="btn btn-outline">🖨️ In hóa đơn</a>
                 <a th:href="@{/orders/track(query=${order.orderCode})}" class="btn btn-primary">📦 Theo dõi đơn hàng</a>
                 <a th:href="@{/}" class="btn btn-outline">🏠 Tiếp tục mua sắm</a>
             </div>

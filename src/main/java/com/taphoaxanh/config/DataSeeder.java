@@ -7,11 +7,14 @@ import com.taphoaxanh.repository.CategoryRepository;
 import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.repository.ProductRepository;
+import com.taphoaxanh.repository.ProductReviewRepository;
+import com.taphoaxanh.repository.VoucherRepository;
 import com.taphoaxanh.util.AppUtils;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -24,19 +27,25 @@ public class DataSeeder implements CommandLineRunner {
     private final CustomerOrderRepository orderRepository;
     private final BankConfigRepository bankConfigRepository;
     private final CustomerRepository customerRepository;
+    private final VoucherRepository voucherRepository;
+    private final ProductReviewRepository reviewRepository;
 
     public DataSeeder(CategoryRepository categoryRepository,
                       ProductRepository productRepository,
                       AdminUserRepository adminUserRepository,
                       CustomerOrderRepository orderRepository,
                       BankConfigRepository bankConfigRepository,
-                      CustomerRepository customerRepository) {
+                      CustomerRepository customerRepository,
+                      VoucherRepository voucherRepository,
+                      ProductReviewRepository reviewRepository) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.adminUserRepository = adminUserRepository;
         this.orderRepository = orderRepository;
         this.bankConfigRepository = bankConfigRepository;
         this.customerRepository = customerRepository;
+        this.voucherRepository = voucherRepository;
+        this.reviewRepository = reviewRepository;
     }
 
     @Override
@@ -45,8 +54,56 @@ public class DataSeeder implements CommandLineRunner {
         seedAdmin();
         seedBankConfig();
         seedSampleCustomers();
+        seedVouchers();
         if (categoryRepository.count() == 0) {
             seedCatalogAndSampleOrders();
+        }
+        seedSampleReviews();
+    }
+
+    private void seedVouchers() {
+        if (voucherRepository.count() == 0) {
+            Voucher v1 = new Voucher();
+            v1.setCode("GIAM10K");
+            v1.setDescription("Giảm trực tiếp 10.000₫ cho đơn từ 50.000₫");
+            v1.setDiscountType(Voucher.DiscountType.FIXED);
+            v1.setDiscountValue(10000);
+            v1.setMinOrderAmount(50000);
+            v1.setUsageLimit(200);
+            v1.setExpiryDate(LocalDate.now().plusMonths(6));
+            v1.setActive(true);
+
+            Voucher v2 = new Voucher();
+            v2.setCode("TAPHOA15");
+            v2.setDescription("Giảm 15% (tối đa 30.000₫) cho đơn từ 100.000₫");
+            v2.setDiscountType(Voucher.DiscountType.PERCENT);
+            v2.setDiscountValue(15);
+            v2.setMinOrderAmount(100000);
+            v2.setMaxDiscountAmount(30000L);
+            v2.setUsageLimit(100);
+            v2.setExpiryDate(LocalDate.now().plusMonths(6));
+            v2.setActive(true);
+
+            voucherRepository.saveAll(List.of(v1, v2));
+        }
+    }
+
+    private void seedSampleReviews() {
+        if (reviewRepository.count() == 0) {
+            productRepository.findBySlug("mi-hao-hao-tom-chua-cay").ifPresent(p -> {
+                reviewRepository.save(new ProductReview(p, "Nguyễn Minh Tuấn", "0901234567", 5,
+                        "Mì date mới, giao siêu nhanh trong 1 tiếng, đóng gói rất cẩn thận không bị nát!"));
+                reviewRepository.save(new ProductReview(p, "Trần Thị Lan Anh", "0918765432", 5,
+                        "Giá tốt hơn mua ở ngoài siêu thị, vị tôm chua cay chuẩn ngon."));
+            });
+            productRepository.findBySlug("coca-cola-lon-320ml").ifPresent(p ->
+                reviewRepository.save(new ProductReview(p, "Lê Hoàng Nam", "0988777666", 5,
+                        "Lon nguyên vẹn không móp méo, giao hàng thân thiện."))
+            );
+            productRepository.findBySlug("gao-st25-tui-5kg").ifPresent(p ->
+                reviewRepository.save(new ProductReview(p, "Nguyễn Minh Tuấn", "0901234567", 5,
+                        "Gạo ST25 nấu cơm dẻo thơm mùi lá dứa, cả nhà ai cũng khen ngon!"))
+            );
         }
     }
 

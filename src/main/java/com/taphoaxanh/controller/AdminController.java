@@ -8,8 +8,12 @@ import com.taphoaxanh.repository.ProductRepository;
 import com.taphoaxanh.service.CatalogService;
 import com.taphoaxanh.service.OrderService;
 import com.taphoaxanh.service.VietQrService;
+import com.taphoaxanh.service.VoucherService;
 import com.taphoaxanh.util.AppUtils;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -17,10 +21,13 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Controller
@@ -35,19 +42,22 @@ public class AdminController {
     private final CustomerOrderRepository orderRepository;
     private final AdminUserRepository adminUserRepository;
     private final VietQrService vietQrService;
+    private final VoucherService voucherService;
 
     public AdminController(CatalogService catalogService,
                            OrderService orderService,
                            ProductRepository productRepository,
                            CustomerOrderRepository orderRepository,
                            AdminUserRepository adminUserRepository,
-                           VietQrService vietQrService) {
+                           VietQrService vietQrService,
+                           VoucherService voucherService) {
         this.catalogService = catalogService;
         this.orderService = orderService;
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
         this.adminUserRepository = adminUserRepository;
         this.vietQrService = vietQrService;
+        this.voucherService = voucherService;
     }
 
     @GetMapping({"", "/"})
@@ -55,23 +65,47 @@ public class AdminController {
         long completedRevenue = orderRepository.sumTotalAmountByStatus(OrderStatus.COMPLETED);
         long activeRevenue = orderRepository.sumTotalActiveRevenue();
         long pendingOrders = orderRepository.countByStatus(OrderStatus.PENDING);
+        long shippingOrders = orderRepository.countByStatus(OrderStatus.SHIPPING);
+        long completedOrders = orderRepository.countByStatus(OrderStatus.COMPLETED);
+        long cancelledOrders = orderRepository.countByStatus(OrderStatus.CANCELLED);
         long totalOrders = orderRepository.count();
         long totalProducts = productRepository.count();
         long lowStockCount = productRepository.countByActiveTrueAndStockLessThanEqual(LOW_STOCK_THRESHOLD);
 
         List<Product> lowStockProducts = catalogService.findLowStockProducts(LOW_STOCK_THRESHOLD);
-        List<CustomerOrder> recentOrders = orderRepository.findAllByOrderByCreatedAtDesc()
-                .stream().limit(6).toList();
+        List<CustomerOrder> allOrders = orderRepository.findAllByOrderByCreatedAtDesc();
+        List<CustomerOrder> recentOrders = allOrders.stream().limit(6).toList();
+
+        // 7-day revenue chart data
+        LocalDate today = LocalDate.now();
+        DateTimeFormatter labelFmt = DateTimeFormatter.ofPattern("dd/MM");
+        List<String> chartLabels = new ArrayList<>();
+        List<Long> chartRevenue = new ArrayList<>();
+        for (int i = 6; i >= 0; i--) {
+            LocalDate day = today.minusDays(i);
+            chartLabels.add(day.format(labelFmt));
+            long dayTotal = allOrders.stream()
+                    .filter(o -> o.getStatus() != OrderStatus.CANCELLED
+                            && o.getCreatedAt().toLocalDate().equals(day))
+                    .mapToLong(CustomerOrder::getTotalAmount)
+                    .sum();
+            chartRevenue.add(dayTotal);
+        }
 
         model.addAttribute("activePage", "dashboard");
         model.addAttribute("completedRevenue", completedRevenue);
         model.addAttribute("activeRevenue", activeRevenue);
         model.addAttribute("pendingOrders", pendingOrders);
+        model.addAttribute("shippingOrders", shippingOrders);
+        model.addAttribute("completedOrders", completedOrders);
+        model.addAttribute("cancelledOrders", cancelledOrders);
         model.addAttribute("totalOrders", totalOrders);
         model.addAttribute("totalProducts", totalProducts);
         model.addAttribute("lowStockCount", lowStockCount);
         model.addAttribute("lowStockProducts", lowStockProducts);
         model.addAttribute("recentOrders", recentOrders);
+        model.addAttribute("chartLabels", chartLabels);
+        model.addAttribute("chartRevenue", chartRevenue);
         return "admin/dashboard";
     }
 
@@ -250,6 +284,92 @@ public class AdminController {
             return "redirect:/admin/orders";
         }
         return "redirect:/admin/orders/" + id;
+    }
+
+    @GetMapping("/orders/{id}/invoice")
+    public String printInvoice(@PathVariable Long id, Model model, RedirectAttributes ra) {
+        CustomerOrder order = orderService.findById(id).orElse(null);
+        if (order == null) {
+            ra.addFlashAttribute("errorMessage", "Không tìm thấy đơn hàng.");
+            return "redirect:/admin/orders";
+        }
+        String transferContent = AppUtils.toAsciiUpper(order.getCustomerName()) + " " + order.getOrderCode();
+        model.addAttribute("order", order);
+        model.addAttribute("bankConfig", vietQrService.getActiveConfig());
+        model.addAttribute("transferContent", transferContent);
+        model.addAttribute("vietQrUrl", vietQrService.buildQrImageUrl(order.getTotalAmount(), transferContent));
+        return "admin/invoice";
+    }
+
+    @GetMapping("/orders/export")
+    public ResponseEntity<byte[]> exportOrdersCsv() {
+        List<CustomerOrder> orders = orderRepository.findAllByOrderByCreatedAtDesc();
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+        StringBuilder sb = new StringBuilder();
+        sb.append('\uFEFF'); // UTF-8 BOM for Microsoft Excel Vietnamese support
+        sb.append("Ma Don,Ngay Dat,Khach Hang,So Dien Thoai,Dia Chi,Thanh Toan,Ma Giam Gia,Giam Gia (VND),Tong Thanh Toan (VND),Trang Thai\n");
+        for (CustomerOrder o : orders) {
+            sb.append(csvEscape(o.getOrderCode())).append(',')
+                    .append(csvEscape(o.getCreatedAt().format(fmt))).append(',')
+                    .append(csvEscape(o.getCustomerName())).append(',')
+                    .append(csvEscape(o.getCustomerPhone())).append(',')
+                    .append(csvEscape(o.getCustomerAddress())).append(',')
+                    .append(csvEscape(o.getPaymentMethod().getLabel())).append(',')
+                    .append(csvEscape(o.getVoucherCode() != null ? o.getVoucherCode() : "")).append(',')
+                    .append(o.getDiscountAmountValue()).append(',')
+                    .append(o.getTotalAmount()).append(',')
+                    .append(csvEscape(o.getStatus().getLabel())).append('\n');
+        }
+        byte[] bytes = sb.toString().getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"don-hang-taphoaxanh.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(bytes);
+    }
+
+    // ==================== VOUCHERS CRUD ====================
+
+    @GetMapping("/vouchers")
+    public String listVouchers(Model model) {
+        Voucher newVoucher = new Voucher();
+        newVoucher.setActive(true);
+        newVoucher.setUsageLimit(100);
+        newVoucher.setExpiryDate(LocalDate.now().plusMonths(3));
+        model.addAttribute("activePage", "vouchers");
+        model.addAttribute("vouchers", voucherService.findAll());
+        model.addAttribute("voucherForm", newVoucher);
+        model.addAttribute("discountTypes", Voucher.DiscountType.values());
+        return "admin/vouchers";
+    }
+
+    @PostMapping("/vouchers/save")
+    public String saveVoucher(@ModelAttribute Voucher voucher, RedirectAttributes ra) {
+        try {
+            voucherService.save(voucher);
+            ra.addFlashAttribute("successMessage", "Đã lưu mã giảm giá \"" + voucher.getCode().toUpperCase() + "\" thành công!");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("errorMessage", "Lỗi lưu mã giảm giá (có thể mã đã tồn tại): " + ex.getMessage());
+        }
+        return "redirect:/admin/vouchers";
+    }
+
+    @PostMapping("/vouchers/{id}/toggle")
+    public String toggleVoucher(@PathVariable Long id, RedirectAttributes ra) {
+        voucherService.toggleActive(id);
+        ra.addFlashAttribute("successMessage", "Đã cập nhật trạng thái mã giảm giá.");
+        return "redirect:/admin/vouchers";
+    }
+
+    @PostMapping("/vouchers/{id}/delete")
+    public String deleteVoucher(@PathVariable Long id, RedirectAttributes ra) {
+        voucherService.delete(id);
+        ra.addFlashAttribute("successMessage", "Đã xóa mã giảm giá.");
+        return "redirect:/admin/vouchers";
+    }
+
+    private String csvEscape(String value) {
+        if (value == null) return "\"\"";
+        return "\"" + value.replace("\"", "\"\"") + "\"";
     }
 
     // ==================== CUSTOMERS OVERVIEW ====================

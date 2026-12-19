@@ -107,6 +107,9 @@ class TapHoaOnlineApplicationTests {
         mockMvc.perform(get("/admin/categories").session(adminSession)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/orders").session(adminSession)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/orders/" + orderId).session(adminSession)).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/orders/" + orderId + "/invoice").session(adminSession)).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/orders/export").session(adminSession)).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/vouchers").session(adminSession)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/customers").session(adminSession)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/bank-config").session(adminSession)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/account").session(adminSession)).andExpect(status().isOk());
