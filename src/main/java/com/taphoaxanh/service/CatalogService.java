@@ -37,12 +37,14 @@ public class CatalogService {
 
     public List<Product> searchStoreProducts(String keyword, Long categoryId, String sortKey) {
         String cleanKeyword = keyword == null ? "" : keyword.trim();
-        return productRepository.searchActiveProducts(cleanKeyword, categoryId, resolveSort(sortKey));
+        String normalized = AppUtils.toNormalizedSearch(cleanKeyword);
+        return productRepository.searchActiveProducts(cleanKeyword, normalized, categoryId, resolveSort(sortKey));
     }
 
     public List<Product> searchAdminProducts(String keyword, Long categoryId) {
         String cleanKeyword = keyword == null ? "" : keyword.trim();
-        return productRepository.searchAllProducts(cleanKeyword, categoryId, Sort.by(Sort.Direction.DESC, "id"));
+        String normalized = AppUtils.toNormalizedSearch(cleanKeyword);
+        return productRepository.searchAllProducts(cleanKeyword, normalized, categoryId, Sort.by(Sort.Direction.DESC, "id"));
     }
 
     public Optional<Product> findProductById(Long id) {
@@ -77,6 +79,7 @@ public class CatalogService {
         }
 
         target.setName(formProduct.getName().trim());
+        target.setNameNormalized(AppUtils.toNormalizedSearch(target.getName()));
         target.setPrice(formProduct.getPrice());
         target.setOriginalPrice(formProduct.getOriginalPrice() != null && formProduct.getOriginalPrice() > formProduct.getPrice()
                 ? formProduct.getOriginalPrice() : null);

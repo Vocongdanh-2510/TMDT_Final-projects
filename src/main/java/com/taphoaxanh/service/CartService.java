@@ -90,11 +90,20 @@ public class CartService {
 
     public List<CartItem> getItems(HttpSession session) {
         Map<Long, Integer> cart = getCartMap(session);
+        if (cart.isEmpty()) {
+            return List.of();
+        }
+        // Single batch query to eliminate N+1 selects
+        Map<Long, Product> productMap = new LinkedHashMap<>();
+        for (Product p : productRepository.findAllById(cart.keySet())) {
+            productMap.put(p.getId(), p);
+        }
+
         List<CartItem> items = new ArrayList<>();
         List<Long> invalidIds = new ArrayList<>();
 
         for (Map.Entry<Long, Integer> entry : cart.entrySet()) {
-            Product product = productRepository.findById(entry.getKey()).orElse(null);
+            Product product = productMap.get(entry.getKey());
             if (product == null || !product.isActive() || product.getStock() <= 0) {
                 invalidIds.add(entry.getKey());
                 continue;

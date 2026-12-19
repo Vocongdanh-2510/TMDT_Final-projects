@@ -10,7 +10,9 @@ import com.taphoaxanh.repository.ProductRepository;
 import com.taphoaxanh.repository.ProductReviewRepository;
 import com.taphoaxanh.repository.VoucherRepository;
 import com.taphoaxanh.util.AppUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +31,10 @@ public class DataSeeder implements CommandLineRunner {
     private final CustomerRepository customerRepository;
     private final VoucherRepository voucherRepository;
     private final ProductReviewRepository reviewRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.admin.default-password:123456}")
+    private String defaultAdminPassword;
 
     public DataSeeder(CategoryRepository categoryRepository,
                       ProductRepository productRepository,
@@ -37,7 +43,8 @@ public class DataSeeder implements CommandLineRunner {
                       BankConfigRepository bankConfigRepository,
                       CustomerRepository customerRepository,
                       VoucherRepository voucherRepository,
-                      ProductReviewRepository reviewRepository) {
+                      ProductReviewRepository reviewRepository,
+                      PasswordEncoder passwordEncoder) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.adminUserRepository = adminUserRepository;
@@ -46,6 +53,7 @@ public class DataSeeder implements CommandLineRunner {
         this.customerRepository = customerRepository;
         this.voucherRepository = voucherRepository;
         this.reviewRepository = reviewRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -58,6 +66,7 @@ public class DataSeeder implements CommandLineRunner {
         if (categoryRepository.count() == 0) {
             seedCatalogAndSampleOrders();
         }
+        backfillNormalizedProductNames();
         seedSampleReviews();
     }
 
@@ -126,9 +135,29 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedAdmin() {
-        if (adminUserRepository.findByUsername("admin").isEmpty()) {
-            AdminUser admin = new AdminUser("admin", AppUtils.hashPassword("123456"), "Quản Trị Viên");
+        adminUserRepository.findByUsername("admin").ifPresentOrElse(admin -> {
+            if (admin.getPasswordHash() == null || !admin.getPasswordHash().startsWith("$2")) {
+                admin.setPasswordHash(passwordEncoder.encode(defaultAdminPassword));
+                adminUserRepository.save(admin);
+            }
+        }, () -> {
+            AdminUser admin = new AdminUser("admin", passwordEncoder.encode(defaultAdminPassword), "Quản Trị Viên");
             adminUserRepository.save(admin);
+        });
+    }
+
+    private void backfillNormalizedProductNames() {
+        List<Product> all = productRepository.findAll();
+        boolean changed = false;
+        for (Product p : all) {
+            String normalized = AppUtils.toNormalizedSearch(p.getName());
+            if (!normalized.equals(p.getNameNormalized())) {
+                p.setNameNormalized(normalized);
+                changed = true;
+            }
+        }
+        if (changed) {
+            productRepository.saveAll(all);
         }
     }
 

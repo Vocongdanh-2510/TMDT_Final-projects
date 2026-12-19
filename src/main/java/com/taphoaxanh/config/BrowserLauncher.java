@@ -16,27 +16,36 @@ public class BrowserLauncher {
 
     private static final Logger log = LoggerFactory.getLogger(BrowserLauncher.class);
 
+    @Value("${app.base-url:}")
+    private String baseUrl;
+
     @Value("${server.port:8080}")
     private int serverPort;
 
-    @Value("${app.browser.auto-open:true}")
+    @Value("${app.browser.auto-open:false}")
     private boolean autoOpen;
 
     @EventListener(ApplicationReadyEvent.class)
     public void openBrowserOnReady() {
-        String url = "http://localhost:" + serverPort;
+        if (baseUrl == null || baseUrl.isBlank()) {
+            return;
+        }
+        String url = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        if (!url.matches(".*:\\d+$")) {
+            url = url + ":" + serverPort;
+        }
+
         log.info("==========================================================");
         log.info("  TAP HOA XANH da san sang tai: {}", url);
-        log.info("  Trang Quan tri (Admin):       {}/admin (admin / 123456)", url);
-        log.info("  H2 Database Console:          {}/h2-console", url);
+        log.info("  Trang Quan tri (Admin):       {}/admin", url);
         log.info("==========================================================");
 
         if (!autoOpen) {
             return;
         }
 
-        // Chay tren luong rieng de khong chan luong khoi dong Spring Boot
-        Thread launcherThread = new Thread(() -> launchBrowser(url), "browser-launcher");
+        final String targetUrl = url;
+        Thread launcherThread = new Thread(() -> launchBrowser(targetUrl), "browser-launcher");
         launcherThread.setDaemon(true);
         launcherThread.start();
     }
@@ -46,11 +55,10 @@ public class BrowserLauncher {
         try {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
                 Desktop.getDesktop().browse(new URI(url));
-                log.info("Da tu dong mo trinh duyet mac dinh: {}", url);
                 return;
             }
         } catch (Exception e) {
-            log.debug("Desktop.browse khong kha dung, chuyen sang lenh he dieu hanh: {}", e.getMessage());
+            log.debug("Desktop.browse unavailable: {}", e.getMessage());
         }
 
         try {
@@ -61,9 +69,8 @@ public class BrowserLauncher {
             } else if (os.contains("nix") || os.contains("nux")) {
                 new ProcessBuilder("xdg-open", url).start();
             }
-            log.info("Da gui lenh mo trinh duyet he dieu hanh: {}", url);
         } catch (Exception e) {
-            log.warn("Khong the tu dong mo trinh duyet ({}). Vui long mo thu cong: {}", e.getMessage(), url);
+            log.warn("Auto-open browser failed ({}). Open manually: {}", e.getMessage(), url);
         }
     }
 }

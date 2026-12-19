@@ -31,11 +31,37 @@
 .\mvnw.cmd spring-boot:run
 ```
 
-### Cách 3: Đóng gói & chạy file JAR
+### Cách 3: Đóng gói & chạy file JAR / Docker
 ```powershell
 .\mvnw.cmd clean package
 java -jar target/taphoa-online-1.0.0.jar
 ```
+Hoặc chạy bằng **Docker** (chế độ Production bảo mật sẵn):
+```bash
+docker build -t taphoaxanh:latest .
+docker run -p 8080:8080 -e APP_ADMIN_DEFAULT_PASSWORD="MatKhauManh@2026" taphoaxanh:latest
+```
+
+---
+
+## 2.5. Kiến trúc hệ thống & Bảo mật (Security & Production Hardening)
+
+```mermaid
+flowchart LR
+    Browser["Khách hàng & Admin (Browser)"] -->|HTTPS/HTTP + CSRF + X-Request-Id| Sec["Spring Security + RequestIdFilter"]
+    Sec --> Store["StoreController & CustomerAuthController (OTP + Rate Limit)"]
+    Sec --> API["CartApiController & VoucherApiController (@Valid DTO)"]
+    Sec --> Admin["6 Admin Controllers (Dashboard, Product, Category, Order, Voucher, Settings)"]
+    Store --> Svc["Services: Cart, Catalog, Order (Atomic SQL + State Machine), Otp, VietQr, Voucher, FileUpload"]
+    API --> Svc
+    Admin --> Svc
+    Svc --> DB[("H2 Embedded / RDBMS + Uploads")]
+```
+
+- **Bảo mật mật khẩu & phiên:** `Spring Security` + **`BCryptPasswordEncoder(10)`** (không dùng SHA-256), bật **CSRF** toàn cục (form & AJAX), **Security Headers** (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), xoay vòng `sessionId` chống Session Fixation và **Rate Limiting** cho OTP & Admin Login.
+- **Bảo vệ dữ liệu cá nhân & Chống IDOR (Nghị định 13/2023 & Luật BVDLCN):** Chặn truy cập chéo `/order-success/{code}` & `/orders/{code}/invoice` (`403 Forbidden`); tra cứu đơn hàng vãng lai yêu cầu đồng thời **Mã đơn + SĐT**; ẩn mã OTP demo trong profile `prod`.
+- **Chống Stored XSS & Concurrency:** Upload ảnh chỉ chấp nhận **PNG/JPG/WEBP kèm kiểm tra magic bytes** (chặn `.svg`); chống bán lố (oversell) và dùng lố voucher bằng **Atomic Conditional SQL + `@Version`**; kiểm soát vòng đời đơn hàng bằng **Order State Machine**.
+- **Tài liệu kỹ thuật & Vận hành:** Xem thêm [docs/ADR.md](docs/ADR.md) (quyết định kiến trúc & mở rộng 10x), [docs/RUNBOOK.md](docs/RUNBOOK.md) (vận hành, `/health`, backup & KPI), [.env.example](.env.example), [Dockerfile](Dockerfile), [.github/workflows/ci.yml](.github/workflows/ci.yml) và [LICENSE](LICENSE).
 
 ---
 

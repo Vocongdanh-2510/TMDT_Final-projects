@@ -62,14 +62,12 @@ public class OrderService {
             Product product = productRepository.findById(cartItem.getProductId())
                     .orElseThrow(() -> new IllegalStateException("Sản phẩm không tồn tại: " + cartItem.getProductName()));
 
-            if (product.getStock() < cartItem.getQuantity()) {
-                throw new IllegalStateException("Sản phẩm \"" + product.getName() + "\" chỉ còn "
-                        + product.getStock() + " " + product.getUnit() + " trong kho.");
+            // Atomic conditional stock decrement to prevent overselling under concurrent requests
+            int updatedRows = productRepository.decrementStockIfAvailable(product.getId(), cartItem.getQuantity());
+            if (updatedRows == 0) {
+                throw new IllegalStateException("Sản phẩm \"" + product.getName() + "\" không đủ số lượng tồn kho (hiện còn "
+                        + product.getStock() + " " + product.getUnit() + ").");
             }
-
-            // Deduct stock automatically
-            product.setStock(product.getStock() - cartItem.getQuantity());
-            productRepository.save(product);
 
             OrderItem item = new OrderItem();
             item.setProduct(product);
@@ -113,16 +111,23 @@ public class OrderService {
         return orderRepository.findByOrderCodeIgnoreCase(orderCode);
     }
 
-    public List<CustomerOrder> trackOrders(String query) {
-        if (query == null || query.isBlank()) {
-            return List.of();
+    /**
+     * Privacy-safe guest order lookup: requires BOTH exact orderCode AND matching customer phone.
+     */
+    public Optional<CustomerOrder> trackOrderForGuest(String orderCode, String phone) {
+        if (orderCode == null || orderCode.isBlank() || phone == null || phone.isBlank()) {
+            return Optional.empty();
         }
-        String trimmed = query.trim();
-        Optional<CustomerOrder> byCode = orderRepository.findByOrderCodeIgnoreCase(trimmed);
-        if (byCode.isPresent()) {
-            return List.of(byCode.get());
+        return orderRepository.findByOrderCodeIgnoreCaseAndCustomerPhone(orderCode.trim(), phone.trim());
+    }
+
+    public List<CustomerOrder> findOrdersForCustomer(String phone, String orderCodeFilter) {
+        if (orderCodeFilter != null && !orderCodeFilter.isBlank()) {
+            return orderRepository.findByOrderCodeIgnoreCaseAndCustomerPhone(orderCodeFilter.trim(), phone)
+                    .map(List::of)
+                    .orElse(List.of());
         }
-        return orderRepository.findByCustomerPhoneOrderByCreatedAtDesc(trimmed);
+        return orderRepository.findByCustomerPhoneOrderByCreatedAtDesc(phone);
     }
 
     @Transactional
@@ -135,30 +140,16 @@ public class OrderService {
             return order;
         }
 
-        // Restore stock if order is cancelled
-        if (oldStatus != OrderStatus.CANCELLED && newStatus == OrderStatus.CANCELLED) {
-            for (OrderItem item : order.getItems()) {
-                if (item.getProduct() != null) {
-                    Product product = productRepository.findById(item.getProduct().getId()).orElse(null);
-                    if (product != null) {
-                        product.setStock(product.getStock() + item.getQuantity());
-                        productRepository.save(product);
-                    }
-                }
-            }
+        if (!oldStatus.canTransitionTo(newStatus)) {
+            throw new IllegalStateException("Không thể chuyển trạng thái đơn từ \"" + oldStatus.getLabel()
+                    + "\" sang \"" + newStatus.getLabel() + "\".");
         }
-        // Re-deduct stock if a cancelled order is reopened
-        if (oldStatus == OrderStatus.CANCELLED && newStatus != OrderStatus.CANCELLED) {
+
+        // Restore stock atomically when an active order is cancelled
+        if (newStatus == OrderStatus.CANCELLED) {
             for (OrderItem item : order.getItems()) {
                 if (item.getProduct() != null) {
-                    Product product = productRepository.findById(item.getProduct().getId()).orElse(null);
-                    if (product != null) {
-                        if (product.getStock() < item.getQuantity()) {
-                            throw new IllegalStateException("Không đủ tồn kho để mở lại đơn cho sản phẩm: " + product.getName());
-                        }
-                        product.setStock(product.getStock() - item.getQuantity());
-                        productRepository.save(product);
-                    }
+                    productRepository.incrementStock(item.getProduct().getId(), item.getQuantity());
                 }
             }
         }

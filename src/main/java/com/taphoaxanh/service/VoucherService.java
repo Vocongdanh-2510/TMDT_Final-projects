@@ -53,8 +53,10 @@ public class VoucherService {
     @Transactional
     public void markUsed(Voucher voucher) {
         if (voucher != null) {
-            voucher.setUsedCount(voucher.getUsedCount() + 1);
-            voucherRepository.save(voucher);
+            int updated = voucherRepository.incrementUsedCountIfAvailable(voucher.getId());
+            if (updated == 0) {
+                throw new IllegalStateException("Mã giảm giá \"" + voucher.getCode() + "\" vừa hết lượt sử dụng.");
+            }
         }
     }
 

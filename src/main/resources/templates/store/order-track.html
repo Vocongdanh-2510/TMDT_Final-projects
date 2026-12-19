@@ -9,21 +9,30 @@
     <div class="container" style="max-width: 860px;">
         <div class="card" style="margin-bottom: 24px;">
             <h1 class="section-title" style="margin-bottom: 6px;">📦 Tra cứu trạng thái đơn hàng</h1>
-            <p class="section-sub" style="margin-bottom: 18px;">
-                Nhập <strong>Mã đơn hàng</strong> (ví dụ: <code>THX-20261216-1002</code>) hoặc <strong>Số điện thoại đặt hàng</strong> (ví dụ: <code>0918765432</code>) để kiểm tra tiến độ giao hàng.
+
+            <p class="section-sub" th:if="${!isLoggedInCustomer}" style="margin-bottom: 18px;">
+                Để bảo vệ thông tin cá nhân, vui lòng nhập đồng thời <strong>Mã đơn hàng</strong> (VD: <code>THX-20261216-1002</code>) và <strong>Số điện thoại đặt hàng</strong> (VD: <code>0918765432</code>), hoặc <a th:href="@{/login(next='/orders/track')}" style="color: var(--green-700); font-weight: 700; text-decoration: underline;">Đăng nhập OTP</a> để xem toàn bộ đơn của bạn.
             </p>
+            <p class="section-sub" th:if="${isLoggedInCustomer}" style="margin-bottom: 18px;">
+                Đang hiển thị các đơn hàng của tài khoản <strong th:text="${currentCustomer.fullName} + ' (' + ${currentCustomer.phone} + ')'"></strong>. Bạn có thể lọc theo mã đơn bên dưới:
+            </p>
+
+            <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
             <form th:action="@{/orders/track}" method="get" style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <input type="text" name="query" th:value="${query}" class="form-input" style="flex: 1; min-width: 240px;"
-                       placeholder="Nhập mã đơn hàng (THX-...) hoặc số điện thoại..." required>
-                <button type="submit" class="btn btn-primary">🔍 Tra cứu ngay</button>
+                <input type="text" name="orderCode" th:value="${orderCode}" class="form-input" style="flex: 1; min-width: 200px;"
+                       placeholder="Mã đơn hàng (VD: THX-...)" th:required="${!isLoggedInCustomer}">
+                <input th:if="${!isLoggedInCustomer}" type="tel" name="phone" th:value="${phone}" class="form-input" style="flex: 1; min-width: 180px;"
+                       placeholder="Số điện thoại đặt hàng" required>
+                <button type="submit" class="btn btn-primary">🔍 Tra cứu</button>
             </form>
         </div>
 
         <div class="card" th:if="${searched and #lists.isEmpty(orders)}" style="text-align: center; padding: 40px 20px;">
             <div style="font-size: 40px; margin-bottom: 8px;">📭</div>
-            <h3>Không tìm thấy đơn hàng nào</h3>
+            <h3>Không tìm thấy đơn hàng phù hợp</h3>
             <p style="color: var(--slate-500); margin-top: 6px;">
-                Vui lòng kiểm tra lại mã đơn hàng hoặc số điện thoại "<strong th:text="${query}"></strong>".
+                Vui lòng kiểm tra lại Mã đơn hàng và Số điện thoại đặt hàng.
             </p>
         </div>
 
@@ -35,7 +44,10 @@
                     <div style="font-size: 12px; color: var(--slate-500);"
                          th:text="'Đặt lúc: ' + ${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
                 </div>
-                <span class="badge" th:classappend="${order.status.cssClass}" th:text="${order.status.label}"></span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <span class="badge" th:classappend="${order.status.cssClass}" th:text="${order.status.label}"></span>
+                    <a th:href="@{/orders/{code}/invoice(code=${order.orderCode})}" target="_blank" class="btn btn-outline btn-sm">🖨️ Hóa đơn</a>
+                </div>
             </div>
 
             <!-- Timeline -->
@@ -68,6 +80,10 @@
                         <span style="color: var(--slate-500);" th:text="' × ' + ${item.quantity} + ' ' + ${item.productUnit}"></span>
                     </span>
                     <strong th:text="${#numbers.formatInteger(item.subtotal, 1, 'POINT')} + '₫'"></strong>
+                </div>
+                <div class="summary-line" th:if="${order.discountAmountValue > 0}" style="color: var(--green-700);">
+                    <span>Giảm giá (<span th:text="${order.voucherCode}"></span>)</span>
+                    <strong th:text="'-' + ${#numbers.formatInteger(order.discountAmountValue, 1, 'POINT')} + '₫'"></strong>
                 </div>
                 <div class="summary-total" style="font-size: 17px;">
                     <span>Tổng tiền</span>

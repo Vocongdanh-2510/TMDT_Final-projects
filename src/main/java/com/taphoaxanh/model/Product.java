@@ -18,6 +18,12 @@ public class Product {
     @Column(nullable = false, length = 180)
     private String name;
 
+    @Column(length = 200)
+    private String nameNormalized;
+
+    @Version
+    private Long version;
+
     @Column(nullable = false, unique = true, length = 200)
     private String slug;
 
@@ -86,6 +92,22 @@ public class Product {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getNameNormalized() {
+        return nameNormalized;
+    }
+
+    public void setNameNormalized(String nameNormalized) {
+        this.nameNormalized = nameNormalized;
+    }
+
+    public Long getVersion() {
+        return version;
+    }
+
+    public void setVersion(Long version) {
+        this.version = version;
     }
 
     public String getSlug() {

@@ -1,5 +1,6 @@
 package com.taphoaxanh.controller;
 
+import com.taphoaxanh.dto.VoucherApplyRequest;
 import com.taphoaxanh.model.Customer;
 import com.taphoaxanh.model.Voucher;
 import com.taphoaxanh.repository.CustomerRepository;
@@ -8,6 +9,7 @@ import com.taphoaxanh.service.VietQrService;
 import com.taphoaxanh.service.VoucherService;
 import com.taphoaxanh.util.AppUtils;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -37,10 +39,10 @@ public class VoucherApiController {
     }
 
     @PostMapping("/apply")
-    public ResponseEntity<Map<String, Object>> applyVoucher(@RequestBody Map<String, String> body,
+    public ResponseEntity<Map<String, Object>> applyVoucher(@Valid @RequestBody VoucherApplyRequest body,
                                                             HttpSession session) {
         long subtotal = cartService.getTotalAmount(session);
-        String code = body.getOrDefault("code", "").trim();
+        String code = body.getCode() == null ? "" : body.getCode().trim();
         Map<String, Object> res = new LinkedHashMap<>();
 
         String customerName = "KHACH HANG";

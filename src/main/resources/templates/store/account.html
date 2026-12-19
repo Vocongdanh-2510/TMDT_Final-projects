@@ -68,7 +68,7 @@
                 <div th:each="o : ${myOrders}"
                      style="padding: 12px 0; border-bottom: 1px solid var(--slate-200); display: flex; justify-content: space-between; align-items: center; gap: 10px;">
                     <div>
-                        <a th:href="@{/orders/track(query=${o.orderCode})}"
+                        <a th:href="@{/orders/track(orderCode=${o.orderCode})}"
                            style="font-weight: 800; color: var(--green-700);" th:text="${o.orderCode}"></a>
                         <div style="font-size: 12px; color: var(--slate-500);"
                              th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')} + ' • ' + ${#numbers.formatInteger(o.totalAmount, 1, 'POINT')} + '₫'"></div>

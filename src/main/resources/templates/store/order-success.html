@@ -93,7 +93,7 @@
 
             <div style="display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;">
                 <a th:href="@{/orders/{code}/invoice(code=${order.orderCode})}" target="_blank" class="btn btn-outline">🖨️ In hóa đơn</a>
-                <a th:href="@{/orders/track(query=${order.orderCode})}" class="btn btn-primary">📦 Theo dõi đơn hàng</a>
+                <a th:href="@{/orders/track(orderCode=${order.orderCode}, phone=${order.customerPhone})}" class="btn btn-primary">📦 Theo dõi đơn hàng</a>
                 <a th:href="@{/}" class="btn btn-outline">🏠 Tiếp tục mua sắm</a>
             </div>
         </div>

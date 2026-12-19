@@ -1,30 +1,29 @@
 package com.taphoaxanh.controller;
 
+import com.taphoaxanh.config.AdminAuthInterceptor;
 import com.taphoaxanh.dto.CartItem;
 import com.taphoaxanh.dto.CheckoutForm;
-import com.taphoaxanh.model.Customer;
-import com.taphoaxanh.model.CustomerOrder;
-import com.taphoaxanh.model.PaymentMethod;
-import com.taphoaxanh.model.Product;
-import com.taphoaxanh.model.ProductReview;
+import com.taphoaxanh.model.*;
 import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.repository.ProductReviewRepository;
-import com.taphoaxanh.service.CartService;
-import com.taphoaxanh.service.CatalogService;
-import com.taphoaxanh.service.OrderService;
-import com.taphoaxanh.service.VietQrService;
-import com.taphoaxanh.service.VoucherService;
+import com.taphoaxanh.service.*;
 import com.taphoaxanh.util.AppUtils;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Controller
 public class StoreController {
+
+    private static final String RECENT_ORDERS_SESSION_KEY = "RECENT_ORDER_CODES";
 
     private final CatalogService catalogService;
     private final CartService cartService;
@@ -191,6 +190,7 @@ public class StoreController {
 
         try {
             CustomerOrder order = orderService.placeOrder(form, session);
+            rememberSessionOrder(session, order.getOrderCode());
             return "redirect:/order-success/" + order.getOrderCode();
         } catch (IllegalStateException | IllegalArgumentException ex) {
             long totalAmount = cartService.getTotalAmount(session);
@@ -208,28 +208,15 @@ public class StoreController {
         }
     }
 
-    @GetMapping("/orders/{orderCode}/invoice")
-    public String customerInvoice(@PathVariable String orderCode, Model model, RedirectAttributes ra) {
-        CustomerOrder order = orderService.findByOrderCode(orderCode).orElse(null);
-        if (order == null) {
-            ra.addFlashAttribute("errorMessage", "Không tìm thấy hóa đơn.");
-            return "redirect:/";
-        }
-        String transferContent = AppUtils.toAsciiUpper(order.getCustomerName()) + " " + order.getOrderCode();
-        model.addAttribute("order", order);
-        model.addAttribute("bankConfig", vietQrService.getActiveConfig());
-        model.addAttribute("transferContent", transferContent);
-        model.addAttribute("vietQrUrl", vietQrService.buildQrImageUrl(order.getTotalAmount(), transferContent));
-        return "admin/invoice";
-    }
-
     @GetMapping("/order-success/{orderCode}")
-    public String orderSuccess(@PathVariable String orderCode, Model model, RedirectAttributes ra) {
+    public String orderSuccess(@PathVariable String orderCode, HttpSession session, Model model, RedirectAttributes ra) {
         CustomerOrder order = orderService.findByOrderCode(orderCode).orElse(null);
         if (order == null) {
             ra.addFlashAttribute("errorMessage", "Không tìm thấy đơn hàng.");
             return "redirect:/";
         }
+        assertOrderAccessAllowed(order, session);
+
         String transferContent = AppUtils.toAsciiUpper(order.getCustomerName()) + " " + order.getOrderCode();
         model.addAttribute("order", order);
         model.addAttribute("bankConfig", vietQrService.getActiveConfig());
@@ -238,20 +225,101 @@ public class StoreController {
         return "store/order-success";
     }
 
+    @GetMapping("/orders/{orderCode}/invoice")
+    public String customerInvoice(@PathVariable String orderCode, HttpSession session, Model model, RedirectAttributes ra) {
+        CustomerOrder order = orderService.findByOrderCode(orderCode).orElse(null);
+        if (order == null) {
+            ra.addFlashAttribute("errorMessage", "Không tìm thấy hóa đơn.");
+            return "redirect:/";
+        }
+        assertOrderAccessAllowed(order, session);
+
+        String transferContent = AppUtils.toAsciiUpper(order.getCustomerName()) + " " + order.getOrderCode();
+        model.addAttribute("order", order);
+        model.addAttribute("bankConfig", vietQrService.getActiveConfig());
+        model.addAttribute("transferContent", transferContent);
+        model.addAttribute("vietQrUrl", vietQrService.buildQrImageUrl(order.getTotalAmount(), transferContent));
+        return "admin/invoice";
+    }
+
+    /**
+     * Privacy-compliant Order Tracking (BVDLCN / IDOR safe):
+     * - Logged-in customers automatically see their own orders (with optional orderCode filter).
+     * - Unauthenticated guests must supply BOTH exact orderCode AND matching phone number.
+     */
     @GetMapping("/orders/track")
-    public String trackOrders(@RequestParam(required = false) String query, Model model) {
-        model.addAttribute("query", query != null ? query : "");
-        if (query != null && !query.isBlank()) {
-            model.addAttribute("orders", orderService.trackOrders(query));
+    public String trackOrders(@RequestParam(required = false) String orderCode,
+                              @RequestParam(required = false) String phone,
+                              HttpSession session,
+                              Model model) {
+        Customer customer = getLoggedInCustomer(session);
+        model.addAttribute("orderCode", orderCode != null ? orderCode : "");
+        model.addAttribute("phone", phone != null ? phone : "");
+
+        if (customer != null) {
+            List<CustomerOrder> myOrders = orderService.findOrdersForCustomer(customer.getPhone(), orderCode);
+            model.addAttribute("orders", myOrders);
+            model.addAttribute("searched", true);
+            model.addAttribute("isLoggedInCustomer", true);
+            return "store/order-track";
+        }
+
+        model.addAttribute("isLoggedInCustomer", false);
+        if (orderCode != null && !orderCode.isBlank() && phone != null && !phone.isBlank()) {
+            List<CustomerOrder> found = orderService.trackOrderForGuest(orderCode, phone)
+                    .map(o -> {
+                        rememberSessionOrder(session, o.getOrderCode());
+                        return List.of(o);
+                    })
+                    .orElse(List.of());
+            model.addAttribute("orders", found);
             model.addAttribute("searched", true);
         } else {
+            if ((orderCode != null && !orderCode.isBlank()) || (phone != null && !phone.isBlank())) {
+                model.addAttribute("errorMessage",
+                        "Để bảo vệ thông tin cá nhân, vui lòng nhập đồng thời cả Mã đơn hàng và Số điện thoại đặt hàng (hoặc Đăng nhập OTP).");
+            }
             model.addAttribute("orders", List.of());
             model.addAttribute("searched", false);
         }
         return "store/order-track";
     }
 
+    private void assertOrderAccessAllowed(CustomerOrder order, HttpSession session) {
+        if (session == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền xem đơn hàng này.");
+        }
+        if (session.getAttribute(AdminAuthInterceptor.ADMIN_SESSION_KEY) != null) {
+            return;
+        }
+        Customer customer = getLoggedInCustomer(session);
+        if (customer != null && customer.getPhone().equals(order.getCustomerPhone())) {
+            return;
+        }
+        Object recentObj = session.getAttribute(RECENT_ORDERS_SESSION_KEY);
+        if (recentObj instanceof Set<?> codes && codes.contains(order.getOrderCode().toUpperCase())) {
+            return;
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền truy cập thông tin đơn hàng này.");
+    }
+
+    @SuppressWarnings("unchecked")
+    private void rememberSessionOrder(HttpSession session, String orderCode) {
+        Object attr = session.getAttribute(RECENT_ORDERS_SESSION_KEY);
+        Set<String> codes;
+        if (attr instanceof Set<?>) {
+            codes = (Set<String>) attr;
+        } else {
+            codes = new HashSet<>();
+            session.setAttribute(RECENT_ORDERS_SESSION_KEY, codes);
+        }
+        codes.add(orderCode.toUpperCase());
+    }
+
     private Customer getLoggedInCustomer(HttpSession session) {
+        if (session == null) {
+            return null;
+        }
         Object idObj = session.getAttribute(CustomerAuthController.CUSTOMER_SESSION_KEY);
         if (idObj instanceof Long id) {
             return customerRepository.findById(id).orElse(null);

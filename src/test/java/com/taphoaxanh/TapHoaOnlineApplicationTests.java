@@ -2,55 +2,79 @@ package com.taphoaxanh;
 
 import com.taphoaxanh.config.AdminAuthInterceptor;
 import com.taphoaxanh.controller.CustomerAuthController;
-import com.taphoaxanh.model.Customer;
-import com.taphoaxanh.repository.CategoryRepository;
-import com.taphoaxanh.repository.CustomerOrderRepository;
-import com.taphoaxanh.repository.CustomerRepository;
-import com.taphoaxanh.repository.ProductRepository;
+import com.taphoaxanh.model.*;
+import com.taphoaxanh.repository.*;
 import com.taphoaxanh.service.CartService;
+import com.taphoaxanh.service.FileUploadService;
+import com.taphoaxanh.service.OrderService;
+import com.taphoaxanh.service.OtpService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.nio.charset.StandardCharsets;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 class TapHoaOnlineApplicationTests {
 
-    @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
-    private CategoryRepository categoryRepository;
-
-    @Autowired
-    private ProductRepository productRepository;
-
-    @Autowired
-    private CustomerRepository customerRepository;
-
-    @Autowired
-    private CustomerOrderRepository orderRepository;
-
-    @Autowired
-    private CartService cartService;
+    @Autowired private MockMvc mockMvc;
+    @Autowired private CategoryRepository categoryRepository;
+    @Autowired private ProductRepository productRepository;
+    @Autowired private CustomerRepository customerRepository;
+    @Autowired private CustomerOrderRepository orderRepository;
+    @Autowired private AdminUserRepository adminUserRepository;
+    @Autowired private CartService cartService;
+    @Autowired private OrderService orderService;
+    @Autowired private OtpService otpService;
+    @Autowired private FileUploadService fileUploadService;
+    @Autowired private PasswordEncoder passwordEncoder;
 
     @Test
-    void contextLoadsAndSeedsData() {
+    void contextLoadsSeedsDataAndHealthCheckIsUp() throws Exception {
         assertThat(categoryRepository.count()).isGreaterThanOrEqualTo(5);
         assertThat(productRepository.count()).isGreaterThanOrEqualTo(15);
+
+        mockMvc.perform(get("/health"))
+                .andExpect(status().isOk())
+                .andExpect(header().exists("X-Request-Id"))
+                .andExpect(jsonPath("$.status").value("UP"));
     }
 
     @Test
-    void allStorefrontRoutesReturnOk() throws Exception {
+    void adminPasswordUsesBcryptNotSha256() {
+        AdminUser admin = adminUserRepository.findByUsername("admin").orElseThrow();
+        assertThat(admin.getPasswordHash()).startsWith("$2");
+        assertThat(passwordEncoder.matches("123456", admin.getPasswordHash())).isTrue();
+        assertThat(passwordEncoder.matches("wrongpass", admin.getPasswordHash())).isFalse();
+    }
+
+    @Test
+    void vietnameseAccentInsensitiveSearchWorks() throws Exception {
+        mockMvc.perform(get("/").param("keyword", "mi hao hao"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Mì Hảo Hảo")));
+
+        mockMvc.perform(get("/").param("keyword", "nuoc mam nam ngu"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Nước Mắm Nam Ngư")));
+    }
+
+    @Test
+    void allStorefrontRoutesAndCheckoutFlowWork() throws Exception {
         MockHttpSession session = new MockHttpSession();
         Long productId = productRepository.findAll().get(0).getId();
         Long categoryId = categoryRepository.findAll().get(0).getId();
@@ -61,10 +85,8 @@ class TapHoaOnlineApplicationTests {
         mockMvc.perform(get("/product/" + productId).session(session)).andExpect(status().isOk());
         mockMvc.perform(get("/cart").session(session)).andExpect(status().isOk());
         mockMvc.perform(get("/orders/track").session(session)).andExpect(status().isOk());
-        mockMvc.perform(get("/orders/track").param("query", "0918765432").session(session)).andExpect(status().isOk());
         mockMvc.perform(get("/login").param("next", "/checkout").session(session)).andExpect(status().isOk());
 
-        // Checkout flow with OTP customer
         cartService.addItem(session, productId, 2);
         mockMvc.perform(get("/checkout").session(session))
                 .andExpect(status().is3xxRedirection())
@@ -77,6 +99,7 @@ class TapHoaOnlineApplicationTests {
         mockMvc.perform(get("/account").session(session)).andExpect(status().isOk());
 
         var res = mockMvc.perform(post("/checkout")
+                        .with(csrf())
                         .param("paymentMethod", "BANK_TRANSFER")
                         .param("note", "Test")
                         .session(session))
@@ -86,6 +109,103 @@ class TapHoaOnlineApplicationTests {
         String redirect = res.getResponse().getRedirectedUrl();
         assertThat(redirect).startsWith("/order-success/THX-");
         mockMvc.perform(get(redirect).session(session)).andExpect(status().isOk());
+
+        String orderCode = redirect.substring("/order-success/".length());
+        mockMvc.perform(get("/orders/" + orderCode + "/invoice").session(session)).andExpect(status().isOk());
+    }
+
+    @Test
+    void idorProtectionBlocksUnauthorizedAccessToOtherOrdersAndInvoices() throws Exception {
+        CustomerOrder existingOrder = orderRepository.findAll().get(0);
+        MockHttpSession strangerSession = new MockHttpSession();
+
+        // Stranger without ownership must get 403 Forbidden
+        mockMvc.perform(get("/order-success/" + existingOrder.getOrderCode()).session(strangerSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/orders/" + existingOrder.getOrderCode() + "/invoice").session(strangerSession))
+                .andExpect(status().isForbidden());
+
+        // Guest searching by phone alone must NOT expose customer PII or orders
+        mockMvc.perform(get("/orders/track").param("phone", existingOrder.getCustomerPhone()).session(strangerSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString(existingOrder.getOrderCode()))));
+
+        // Guest supplying BOTH exact orderCode AND matching phone succeeds
+        mockMvc.perform(get("/orders/track")
+                        .param("orderCode", existingOrder.getOrderCode())
+                        .param("phone", existingOrder.getCustomerPhone())
+                        .session(strangerSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(existingOrder.getOrderCode())));
+    }
+
+    @Test
+    void otpLockoutAfterFiveFailedAttemptsAndRateLimitEnforced() {
+        String testPhone = "0933445566";
+        String otp = otpService.generateAndSendOtp(testPhone, "10.0.0.1");
+
+        // 5 wrong attempts invalidate the OTP
+        for (int i = 0; i < 5; i++) {
+            assertThat(otpService.verifyOtp(testPhone, "000000")).isFalse();
+        }
+        // Even the originally valid OTP is now locked out
+        assertThat(otpService.verifyOtp(testPhone, otp)).isFalse();
+
+        // Rate limit: 4th OTP request within 60s for same phone must throw
+        otpService.generateAndSendOtp(testPhone, "10.0.0.2");
+        otpService.generateAndSendOtp(testPhone, "10.0.0.3");
+        assertThatThrownBy(() -> otpService.generateAndSendOtp(testPhone, "10.0.0.4"))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void svgUploadIsRejectedToPreventStoredXss() {
+        MockMultipartFile maliciousSvg = new MockMultipartFile(
+                "imageFile",
+                "evil.svg",
+                "image/svg+xml",
+                "<svg xmlns='http://www.w3.org/2000/svg'><script>alert(1)</script></svg>".getBytes(StandardCharsets.UTF_8)
+        );
+        assertThatThrownBy(() -> fileUploadService.storeRasterImage(maliciousSvg))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("PNG, JPG, JPEG");
+
+        MockMultipartFile fakePng = new MockMultipartFile(
+                "imageFile",
+                "fake.png",
+                "image/png",
+                "not-a-real-png-header-bytes".getBytes(StandardCharsets.UTF_8)
+        );
+        assertThatThrownBy(() -> fileUploadService.storeRasterImage(fakePng))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void cartApiReturns400OnMalformedPayloadInsteadOf500() throws Exception {
+        mockMvc.perform(post("/api/cart/add")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"not-a-number\",\"quantity\":1}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+
+        mockMvc.perform(post("/api/cart/add")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":null,\"quantity\":-5}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void orderStateMachineRejectsInvalidTransitionFromCompleted() {
+        CustomerOrder completed = orderRepository.findByStatusOrderByCreatedAtDesc(OrderStatus.COMPLETED)
+                .stream().findFirst().orElseThrow();
+
+        assertThatThrownBy(() -> orderService.updateStatus(completed.getId(), OrderStatus.PENDING))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Không thể chuyển trạng thái");
     }
 
     @Test

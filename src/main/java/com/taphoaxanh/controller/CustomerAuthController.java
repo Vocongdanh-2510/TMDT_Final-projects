@@ -4,6 +4,7 @@ import com.taphoaxanh.model.Customer;
 import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.service.OtpService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -50,19 +51,22 @@ public class CustomerAuthController {
     @PostMapping("/login/send-otp")
     public String sendOtp(@RequestParam String phone,
                           @RequestParam(required = false, defaultValue = "/") String next,
+                          HttpServletRequest request,
                           HttpSession session,
                           RedirectAttributes ra) {
         String safeNext = sanitizeNext(next);
         session.setAttribute(PENDING_NEXT_URL, safeNext);
         try {
             String normalized = otpService.normalizePhone(phone);
-            String demoCode = otpService.generateAndSendOtp(normalized);
+            String otpCode = otpService.generateAndSendOtp(normalized, request.getRemoteAddr());
             session.setAttribute(PENDING_OTP_PHONE, normalized);
             ra.addFlashAttribute("otpSent", true);
-            ra.addFlashAttribute("demoOtpCode", demoCode);
+            if (otpService.isDemoMode()) {
+                ra.addFlashAttribute("demoOtpCode", otpCode);
+            }
             ra.addFlashAttribute("successMessage",
                     "Mã xác thực OTP (6 chữ số) đã được gửi qua SMS tới số " + normalized);
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException | IllegalStateException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return "redirect:/login?next=" + safeNext;
@@ -72,6 +76,7 @@ public class CustomerAuthController {
     public String verifyOtp(@RequestParam String phone,
                             @RequestParam String otp,
                             @RequestParam(required = false, defaultValue = "/") String next,
+                            HttpServletRequest request,
                             HttpSession session,
                             RedirectAttributes ra) {
         String safeNext = sanitizeNext(next);
@@ -86,8 +91,11 @@ public class CustomerAuthController {
         Customer customer = customerRepository.findByPhone(normalized)
                 .orElseGet(() -> customerRepository.save(new Customer(normalized, "", "")));
 
-        session.removeAttribute(PENDING_OTP_PHONE);
-        session.setAttribute(CUSTOMER_SESSION_KEY, customer.getId());
+        // Rotate session ID to prevent session fixation
+        request.changeSessionId();
+        HttpSession activeSession = request.getSession(false);
+        activeSession.removeAttribute(PENDING_OTP_PHONE);
+        activeSession.setAttribute(CUSTOMER_SESSION_KEY, customer.getId());
 
         if (!customer.isProfileComplete()) {
             ra.addFlashAttribute("infoMessage",

@@ -2,6 +2,16 @@ function formatVnd(amount) {
     return new Intl.NumberFormat('vi-VN').format(amount || 0) + '₫';
 }
 
+function apiHeaders() {
+    const headers = { 'Content-Type': 'application/json' };
+    const tokenMeta = document.querySelector('meta[name="_csrf"]');
+    const headerMeta = document.querySelector('meta[name="_csrf_header"]');
+    if (tokenMeta && headerMeta && tokenMeta.content && headerMeta.content) {
+        headers[headerMeta.content] = tokenMeta.content;
+    }
+    return headers;
+}
+
 function showToast(message, type = 'success') {
     let container = document.getElementById('toast-container');
     if (!container) {
@@ -31,7 +41,7 @@ async function addToCart(productId, quantity = 1) {
     try {
         const res = await fetch('/api/cart/add', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: apiHeaders(),
             body: JSON.stringify({ productId: Number(productId), quantity: Number(quantity) })
         });
         const data = await res.json();
@@ -50,7 +60,7 @@ async function updateCartQty(productId, quantity) {
     try {
         const res = await fetch('/api/cart/update', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: apiHeaders(),
             body: JSON.stringify({ productId: Number(productId), quantity: Number(quantity) })
         });
         const data = await res.json();
@@ -69,7 +79,7 @@ async function removeCartItem(productId) {
     try {
         const res = await fetch('/api/cart/remove', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: apiHeaders(),
             body: JSON.stringify({ productId: Number(productId) })
         });
         const data = await res.json();
@@ -153,7 +163,7 @@ async function applyVoucher(explicitCode) {
     try {
         const res = await fetch('/api/voucher/apply', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: apiHeaders(),
             body: JSON.stringify({ code })
         });
         const data = await res.json();

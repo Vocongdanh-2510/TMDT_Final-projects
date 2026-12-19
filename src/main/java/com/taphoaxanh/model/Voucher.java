@@ -56,6 +56,9 @@ public class Voucher {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Version
+    private Long version;
+
     public Voucher() {
     }
 
