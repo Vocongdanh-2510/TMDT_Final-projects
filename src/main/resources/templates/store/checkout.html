@@ -26,13 +26,36 @@
                     <a th:href="@{/account(next='/checkout')}" class="btn btn-outline btn-sm">✏️ Thay đổi</a>
                 </div>
 
-                <div style="background: var(--green-50); border: 1.5px solid #86efac; border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; font-size: 14px; line-height: 1.8;">
+                <div style="background: var(--green-50); border: 1.5px solid #86efac; border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; font-size: 14px; line-height: 1.8;">
                     <div>
                         <strong style="font-size: 16px; color: var(--slate-900);" th:text="${customer.fullName}">Tên khách</strong>
                         <span class="badge badge-completed" style="margin-left: 8px;">✓ Đã xác thực OTP</span>
                     </div>
                     <div>📞 SĐT: <strong th:text="${customer.phone}">0901234567</strong></div>
                     <div>🏠 Địa chỉ: <strong th:text="${customer.address}">Địa chỉ</strong></div>
+                </div>
+
+                <!-- P1-3: Optional custom recipient / delivery address -->
+                <div style="margin-bottom: 16px;">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 700; color: var(--green-700);">
+                        <input type="checkbox" id="useCustomRecipient" name="useCustomRecipient" value="true"
+                               onchange="document.getElementById('custom-recipient-box').style.display = this.checked ? 'block' : 'none';">
+                        Giao tới địa chỉ / người nhận khác (đặt hộ người thân, giao về công ty...)
+                    </label>
+                    <div id="custom-recipient-box" style="display: none; margin-top: 12px; padding: 14px; background: var(--slate-100); border-radius: 12px;">
+                        <div class="form-group">
+                            <label for="recipientName">Họ tên người nhận *</label>
+                            <input type="text" id="recipientName" name="recipientName" class="form-input" placeholder="Nhập họ tên người nhận">
+                        </div>
+                        <div class="form-group">
+                            <label for="recipientPhone">Số điện thoại người nhận *</label>
+                            <input type="tel" id="recipientPhone" name="recipientPhone" class="form-input" placeholder="VD: 0901234567">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="recipientAddress">Địa chỉ giao hàng (tối thiểu 10 ký tự) *</label>
+                            <input type="text" id="recipientAddress" name="recipientAddress" class="form-input" placeholder="Số nhà, đường, phường/xã, quận/huyện...">
+                        </div>
+                    </div>
                 </div>
 
                 <div class="form-group">

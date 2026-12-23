@@ -8,74 +8,136 @@
 <main class="section">
     <div class="container" style="max-width: 500px;">
         <div class="card" style="padding: 32px 28px;">
-            <div style="text-align: center; margin-bottom: 22px;">
-                <div class="brand-icon" style="margin: 0 auto 12px; width: 54px; height: 54px; font-size: 26px;">📱</div>
-                <h1 style="font-size: 23px; font-weight: 800; color: var(--slate-900);">Đăng nhập bằng Số điện thoại</h1>
-                <p style="font-size: 13px; color: var(--slate-500); margin-top: 6px;">
-                    Xác thực nhanh qua mã <strong>OTP SMS</strong> để tự động lấy thông tin nhận hàng và tên chuyển khoản
+            <div style="text-align: center; margin-bottom: 18px;">
+                <div id="login-role-icon" class="brand-icon" style="margin: 0 auto 12px; width: 54px; height: 54px; font-size: 26px;">📱</div>
+                <h1 id="login-role-title" style="font-size: 23px; font-weight: 800; color: var(--slate-900);">Đăng nhập Tạp Hóa Xanh</h1>
+                <p id="login-role-sub" style="font-size: 13px; color: var(--slate-500); margin-top: 6px;">
+                    Chọn vai trò đăng nhập của bạn bên dưới
                 </p>
+            </div>
+
+            <!-- 2 Role Tabs: Khách hàng vs Quản trị viên -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--slate-100); padding: 5px; border-radius: 12px; margin-bottom: 22px;">
+                <button type="button" id="tab-customer-btn" onclick="switchLoginRole('customer')"
+                        style="border: none; cursor: pointer; padding: 10px 12px; border-radius: 9px; font-size: 13px; font-weight: 800; background: var(--white); color: var(--green-700); box-shadow: 0 2px 6px rgba(15,23,42,0.08); font-family: inherit;">
+                    👤 Khách hàng
+                </button>
+                <button type="button" id="tab-admin-btn" onclick="switchLoginRole('admin')"
+                        style="border: none; cursor: pointer; padding: 10px 12px; border-radius: 9px; font-size: 13px; font-weight: 700; background: transparent; color: var(--slate-600); box-shadow: none; font-family: inherit;">
+                    ⚙️ Quản trị viên (Admin)
+                </button>
             </div>
 
             <div class="alert alert-success" th:if="${infoMessage}" th:text="${infoMessage}"></div>
             <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
             <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-            <!-- Simulated SMS Notification Box for local demo -->
-            <div th:if="${demoOtpCode != null}"
-                 style="background: #fffbeb; border: 1.5px dashed #f59e0b; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; font-size: 13px;">
-                <div style="font-weight: 800; color: #b45309; margin-bottom: 4px;">💬 Tin nhắn SMS đến (Chế độ Demo Local):</div>
-                <div style="color: var(--slate-700);">
-                    Mã xác thực OTP Tạp Hóa Xanh của bạn là:
-                    <strong style="font-size: 18px; color: #dc2626; letter-spacing: 0.12em; margin: 0 6px;" th:text="${demoOtpCode}">123456</strong>
-                    <button type="button" class="btn btn-outline btn-sm" style="padding: 3px 10px; font-size: 12px;"
-                            th:attr="onclick='document.getElementById(\'otpInput\').value=\'' + ${demoOtpCode} + '\''">
-                        Điền nhanh
-                    </button>
-                </div>
-                <div style="font-size: 11px; color: var(--slate-500); margin-top: 4px;">
-                    (Mã OTP cũng được in trong Console IntelliJ IDEA và có hiệu lực trong 3 phút)
-                </div>
-            </div>
-
-            <!-- Step 1: Send OTP -->
-            <form th:action="@{/login/send-otp}" method="post" style="margin-bottom: 20px;">
-                <input type="hidden" name="next" th:value="${next}">
-                <div class="form-group">
-                    <label for="phoneInput">Số điện thoại của bạn *</label>
-                    <div style="display: flex; gap: 8px;">
-                        <input type="tel" id="phoneInput" name="phone" th:value="${pendingPhone}"
-                               class="form-input" placeholder="VD: 0918765432 hoặc SĐT mới" required style="flex: 1;">
-                        <button type="submit" class="btn btn-primary" style="white-space: nowrap;">
-                            <span th:text="${otpSent == true} ? 'Gửi lại OTP' : 'Gửi mã OTP'">Gửi mã OTP</span>
+            <!-- PANEL 1: KHÁCH HÀNG (SĐT + OTP) -->
+            <div id="panel-customer">
+                <!-- Simulated SMS Notification Box for local demo -->
+                <div th:if="${demoOtpCode != null}"
+                     style="background: #fffbeb; border: 1.5px dashed #f59e0b; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; font-size: 13px;">
+                    <div style="font-weight: 800; color: #b45309; margin-bottom: 4px;">💬 Tin nhắn SMS đến (Chế độ Demo Local):</div>
+                    <div style="color: var(--slate-700);">
+                        Mã xác thực OTP Tạp Hóa Xanh của bạn là:
+                        <strong style="font-size: 18px; color: #dc2626; letter-spacing: 0.12em; margin: 0 6px;" th:text="${demoOtpCode}">123456</strong>
+                        <button type="button" class="btn btn-outline btn-sm" style="padding: 3px 10px; font-size: 12px;"
+                                th:attr="onclick='document.getElementById(\'otpInput\').value=\'' + ${demoOtpCode} + '\''">
+                            Điền nhanh
                         </button>
                     </div>
-                </div>
-            </form>
-
-            <!-- Step 2: Verify OTP -->
-            <form th:if="${otpSent == true or pendingPhone != null}" th:action="@{/login/verify-otp}" method="post"
-                  style="border-top: 1px solid var(--slate-200); padding-top: 18px;">
-                <input type="hidden" name="next" th:value="${next}">
-                <input type="hidden" name="phone" th:value="${pendingPhone}">
-
-                <div class="form-group">
-                    <label for="otpInput">Nhập mã OTP 6 chữ số đã gửi tới <strong th:text="${pendingPhone}"></strong> *</label>
-                    <input type="text" id="otpInput" name="otp" class="form-input" maxlength="6"
-                           pattern="[0-9]{6}" placeholder="Nhập 6 chữ số OTP..." required autofocus
-                           style="font-size: 20px; font-weight: 800; letter-spacing: 0.25em; text-align: center;">
+                    <div style="font-size: 11px; color: var(--slate-500); margin-top: 4px;">
+                        (Mã OTP có hiệu lực trong 3 phút)
+                    </div>
                 </div>
 
-                <button type="submit" class="btn btn-orange" style="width: 100%; padding: 13px; font-size: 15px;">
-                    ✅ Xác nhận OTP & Đăng nhập
-                </button>
-            </form>
+                <!-- Step 1: Send OTP -->
+                <form th:action="@{/login/send-otp}" method="post" style="margin-bottom: 20px;">
+                    <input type="hidden" name="next" th:value="${next}">
+                    <div class="form-group">
+                        <label for="phoneInput">Số điện thoại của bạn *</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="tel" id="phoneInput" name="phone" th:value="${pendingPhone}"
+                                   class="form-input" placeholder="Nhập số điện thoại Việt Nam (10 số)" required style="flex: 1;">
+                            <button type="submit" class="btn btn-primary" style="white-space: nowrap;">
+                                <span th:text="${otpSent == true} ? 'Gửi lại OTP' : 'Gửi mã OTP'">Gửi mã OTP</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
 
-            <div style="margin-top: 18px; padding: 12px 14px; background: var(--slate-100); border-radius: 10px; font-size: 12px; color: var(--slate-600); line-height: 1.6;">
-                💡 <strong>Mẹo thử nhanh:</strong><br>
-                • Dùng SĐT có sẵn hồ sơ: <code>0918765432</code> (Trần Thị Lan Anh) hoặc <code>0901234567</code> (Nguyễn Minh Tuấn).<br>
-                • Hoặc nhập bất kỳ SĐT Việt Nam mới nào để tự đăng ký tài khoản mới chỉ trong 10 giây!
+                <!-- Step 2: Verify OTP -->
+                <form th:if="${otpSent == true or pendingPhone != null}" th:action="@{/login/verify-otp}" method="post"
+                      style="border-top: 1px solid var(--slate-200); padding-top: 18px;">
+                    <input type="hidden" name="next" th:value="${next}">
+                    <input type="hidden" name="phone" th:value="${pendingPhone}">
+
+                    <div class="form-group">
+                        <label for="otpInput">Nhập mã OTP 6 chữ số đã gửi tới <strong th:text="${pendingPhone}"></strong> *</label>
+                        <input type="text" id="otpInput" name="otp" class="form-input" maxlength="6"
+                               pattern="[0-9]{6}" placeholder="Nhập 6 chữ số OTP..." required autofocus
+                               style="font-size: 20px; font-weight: 800; letter-spacing: 0.25em; text-align: center;">
+                    </div>
+
+                    <button type="submit" class="btn btn-orange" style="width: 100%; padding: 13px; font-size: 15px;">
+                        ✅ Xác nhận OTP & Đăng nhập
+                    </button>
+                </form>
+            </div>
+
+            <!-- PANEL 2: QUẢN TRỊ VIÊN (ADMIN) -->
+            <div id="panel-admin" style="display: none;">
+                <form th:action="@{/admin/login}" method="post">
+                    <div class="form-group">
+                        <label for="adminUsername">Tên đăng nhập quản trị *</label>
+                        <input type="text" id="adminUsername" name="username" class="form-input"
+                               placeholder="Nhập tên đăng nhập" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="adminPassword">Mật khẩu *</label>
+                        <input type="password" id="adminPassword" name="password" class="form-input"
+                               placeholder="Nhập mật khẩu" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 13px; font-size: 15px;">
+                        🔐 Đăng nhập Quản trị
+                    </button>
+                </form>
             </div>
         </div>
+
+        <script>
+            function switchLoginRole(role) {
+                const isAdmin = role === 'admin';
+                document.getElementById('panel-customer').style.display = isAdmin ? 'none' : 'block';
+                document.getElementById('panel-admin').style.display = isAdmin ? 'block' : 'none';
+                document.getElementById('login-role-icon').textContent = isAdmin ? '⚙️' : '📱';
+                document.getElementById('login-role-sub').textContent = isAdmin
+                    ? 'Đăng nhập bằng tài khoản quản trị viên để điều hành cửa hàng'
+                    : 'Xác thực nhanh qua mã OTP SMS để mua sắm và theo dõi đơn hàng';
+
+                const cBtn = document.getElementById('tab-customer-btn');
+                const aBtn = document.getElementById('tab-admin-btn');
+                if (isAdmin) {
+                    aBtn.style.background = 'var(--white)';
+                    aBtn.style.color = 'var(--green-700)';
+                    aBtn.style.fontWeight = '800';
+                    aBtn.style.boxShadow = '0 2px 6px rgba(15,23,42,0.08)';
+                    cBtn.style.background = 'transparent';
+                    cBtn.style.color = 'var(--slate-600)';
+                    cBtn.style.fontWeight = '700';
+                    cBtn.style.boxShadow = 'none';
+                } else {
+                    cBtn.style.background = 'var(--white)';
+                    cBtn.style.color = 'var(--green-700)';
+                    cBtn.style.fontWeight = '800';
+                    cBtn.style.boxShadow = '0 2px 6px rgba(15,23,42,0.08)';
+                    aBtn.style.background = 'transparent';
+                    aBtn.style.color = 'var(--slate-600)';
+                    aBtn.style.fontWeight = '700';
+                    aBtn.style.boxShadow = 'none';
+                }
+            }
+        </script>
     </div>
 </main>
 

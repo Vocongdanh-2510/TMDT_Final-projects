@@ -37,6 +37,15 @@ public class CustomerOrder {
     @Column(nullable = false, length = 30, columnDefinition = "VARCHAR(30)")
     private OrderStatus status = OrderStatus.PENDING;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20, columnDefinition = "VARCHAR(20)")
+    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
+
+    private LocalDateTime paidAt;
+
+    @Column(length = 100)
+    private String paymentReference;
+
     @Column(nullable = false)
     private long totalAmount;
 
@@ -160,6 +169,34 @@ public class CustomerOrder {
 
     public void setStatus(OrderStatus status) {
         this.status = status;
+    }
+
+    public PaymentStatus getPaymentStatus() {
+        return paymentStatus;
+    }
+
+    public PaymentStatus getPaymentStatusValue() {
+        return paymentStatus != null ? paymentStatus : PaymentStatus.UNPAID;
+    }
+
+    public void setPaymentStatus(PaymentStatus paymentStatus) {
+        this.paymentStatus = paymentStatus;
+    }
+
+    public LocalDateTime getPaidAt() {
+        return paidAt;
+    }
+
+    public void setPaidAt(LocalDateTime paidAt) {
+        this.paidAt = paidAt;
+    }
+
+    public String getPaymentReference() {
+        return paymentReference;
+    }
+
+    public void setPaymentReference(String paymentReference) {
+        this.paymentReference = paymentReference;
     }
 
     public long getTotalAmount() {

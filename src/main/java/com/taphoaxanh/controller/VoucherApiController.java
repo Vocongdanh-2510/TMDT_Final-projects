@@ -65,7 +65,8 @@ public class VoucherApiController {
 
         if (!code.isEmpty()) {
             try {
-                Voucher voucher = voucherService.validateAndGet(code, subtotal);
+                String customerPhone = customer != null ? customer.getPhone() : null;
+                Voucher voucher = voucherService.validateAndGet(code, subtotal, customerPhone);
                 voucherDiscount = voucher.calculateDiscount(subtotal);
                 appliedCode = voucher.getCode();
                 message = "Áp dụng mã \"" + voucher.getCode() + "\" thành công!";

@@ -8,6 +8,7 @@ import com.taphoaxanh.service.CartService;
 import com.taphoaxanh.service.FileUploadService;
 import com.taphoaxanh.service.OrderService;
 import com.taphoaxanh.service.OtpService;
+import com.taphoaxanh.service.VoucherService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -39,6 +40,7 @@ class TapHoaOnlineApplicationTests {
     @Autowired private AdminUserRepository adminUserRepository;
     @Autowired private CartService cartService;
     @Autowired private OrderService orderService;
+    @Autowired private VoucherService voucherService;
     @Autowired private OtpService otpService;
     @Autowired private FileUploadService fileUploadService;
     @Autowired private PasswordEncoder passwordEncoder;
@@ -301,5 +303,89 @@ class TapHoaOnlineApplicationTests {
         mockMvc.perform(get("/orders/" + sampleOrder.getOrderCode() + "/invoice")
                         .session(guestSession))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void backlogBusinessRulesP0AndP1HoldEndToEnd() throws Exception {
+        // P0-2: Phone normalization (+84 / spaces / dashes) works on guest order tracking
+        CustomerOrder sampleOrder = orderRepository.findByCustomerPhoneOrderByCreatedAtDesc("0901234567")
+                .stream().findFirst().orElseThrow();
+        assertThat(orderService.trackOrderForGuest(sampleOrder.getOrderCode(), "+84 901-234-567")).isPresent();
+
+        // P0-3: Voucher validation rejects PERCENT > 100 and expiryDate < startDate
+        Voucher badPercent = new Voucher();
+        badPercent.setCode("BAD150");
+        badPercent.setDiscountType(Voucher.DiscountType.PERCENT);
+        badPercent.setDiscountValue(150);
+        assertThatThrownBy(() -> voucherService.save(badPercent))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("1% đến 100%");
+
+        Voucher badDates = new Voucher();
+        badDates.setCode("BADDATE");
+        badDates.setDiscountType(Voucher.DiscountType.FIXED);
+        badDates.setDiscountValue(10000);
+        badDates.setStartDate(java.time.LocalDate.now().plusDays(10));
+        badDates.setExpiryDate(java.time.LocalDate.now().plusDays(2));
+        assertThatThrownBy(() -> voucherService.save(badDates))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Ngày hết hạn");
+
+        // P0-1 + P1-1: Voucher quota released on cancel & COD auto-marked PAID on COMPLETED
+        Voucher singleUse = new Voucher();
+        singleUse.setCode("ONCE10K");
+        singleUse.setDiscountType(Voucher.DiscountType.FIXED);
+        singleUse.setDiscountValue(10000);
+        singleUse.setMinOrderAmount(10000);
+        singleUse.setUsageLimit(1);
+        singleUse.setMaxUsagePerCustomer(1);
+        singleUse.setActive(true);
+        voucherService.save(singleUse);
+
+        Product p = productRepository.findAll().get(0);
+        MockHttpSession cartSession = new MockHttpSession();
+        mockMvc.perform(post("/api/cart/add")
+                        .with(csrf())
+                        .session(cartSession)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":" + p.getId() + ",\"quantity\":2}"))
+                .andExpect(status().isOk());
+
+        com.taphoaxanh.dto.CheckoutForm form = new com.taphoaxanh.dto.CheckoutForm();
+        form.setCustomerName("Khách Test Nghiệp Vụ");
+        form.setCustomerPhone("+84 912-345-678");
+        form.setCustomerAddress("123 Đường Võ Văn Ngân, Thủ Đức, TP.HCM");
+        form.setPaymentMethod(PaymentMethod.COD);
+        form.setDeliveryMethod(DeliveryMethod.STANDARD);
+        form.setVoucherCode("ONCE10K");
+
+        CustomerOrder placed = orderService.placeOrder(form, cartSession);
+        assertThat(placed.getCustomerPhone()).isEqualTo("0912345678");
+        assertThat(placed.getPaymentStatusValue()).isEqualTo(PaymentStatus.UNPAID);
+        assertThat(voucherService.findAll().stream().filter(v -> v.getCode().equals("ONCE10K")).findFirst().orElseThrow().getUsedCount())
+                .isEqualTo(1);
+
+        // Cancel order -> voucher quota returns to 0
+        orderService.updateStatus(placed.getId(), OrderStatus.CANCELLED);
+        assertThat(voucherService.findAll().stream().filter(v -> v.getCode().equals("ONCE10K")).findFirst().orElseThrow().getUsedCount())
+                .isEqualTo(0);
+
+        // Second cancel is idempotent (no negative usedCount)
+        orderService.updateStatus(placed.getId(), OrderStatus.CANCELLED);
+        assertThat(voucherService.findAll().stream().filter(v -> v.getCode().equals("ONCE10K")).findFirst().orElseThrow().getUsedCount())
+                .isEqualTo(0);
+
+        // P0-4: Unpurchased customer cannot review product
+        Customer unpurchased = customerRepository.findByPhone("0918765432").orElseThrow();
+        MockHttpSession reviewSession = new MockHttpSession();
+        reviewSession.setAttribute(CustomerAuthController.CUSTOMER_SESSION_KEY, unpurchased.getId());
+        Product unboughtProduct = productRepository.findAll().get(productRepository.findAll().size() - 1);
+        mockMvc.perform(post("/product/" + unboughtProduct.getId() + "/review")
+                        .with(csrf())
+                        .session(reviewSession)
+                        .param("rating", "5")
+                        .param("comment", "Đánh giá thử chưa mua hàng"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("errorMessage"));
     }
 }

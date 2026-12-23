@@ -95,8 +95,15 @@ public class DataSeeder implements CommandLineRunner {
         }
         jdbcTemplate.execute("UPDATE products SET version = 0 WHERE version IS NULL");
         jdbcTemplate.execute("UPDATE vouchers SET version = 0 WHERE version IS NULL");
+        jdbcTemplate.execute("UPDATE vouchers SET max_usage_per_customer = 1 WHERE max_usage_per_customer IS NULL");
         jdbcTemplate.execute("UPDATE customers SET xu_balance = 5000 WHERE xu_balance IS NULL");
         jdbcTemplate.execute("UPDATE customers SET checkin_streak = 0 WHERE checkin_streak IS NULL");
+        try {
+            jdbcTemplate.execute("UPDATE orders SET payment_status = 'PAID' WHERE payment_status IS NULL AND status = 'COMPLETED'");
+            jdbcTemplate.execute("UPDATE orders SET payment_status = 'REFUNDED' WHERE payment_status IS NULL AND status = 'RETURNED'");
+            jdbcTemplate.execute("UPDATE orders SET payment_status = 'UNPAID' WHERE payment_status IS NULL");
+        } catch (Exception ignored) {
+        }
     }
 
     private void seedBlogPosts() {

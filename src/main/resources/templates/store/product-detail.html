@@ -84,7 +84,10 @@
                 <div class="section-header" style="margin-bottom: 14px;">
                     <div>
                         <h2 class="section-title" style="font-size: 20px;">⭐ Đánh giá từ khách hàng (<span th:text="${#lists.size(reviews)}">0</span>)</h2>
-                        <p class="section-sub">Điểm trung bình: <strong style="color: #d97706;" th:text="${averageRating} + ' / 5.0 ★'">5.0 / 5.0 ★</strong></p>
+                        <p class="section-sub">
+                            <span th:if="${averageRating != null}">Điểm trung bình: <strong style="color: #d97706;" th:text="${averageRating} + ' / 5.0 ★'">5.0 / 5.0 ★</strong></span>
+                            <span th:if="${averageRating == null}" style="color: var(--slate-500);">Chưa có đánh giá</span>
+                        </p>
                     </div>
                 </div>
 

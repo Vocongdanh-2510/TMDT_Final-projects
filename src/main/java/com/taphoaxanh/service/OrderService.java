@@ -6,6 +6,7 @@ import com.taphoaxanh.model.*;
 import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.repository.ProductRepository;
+import com.taphoaxanh.util.AppUtils;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -49,15 +50,27 @@ public class OrderService {
             throw new IllegalStateException("Giỏ hàng của bạn đang trống. Vui lòng chọn sản phẩm trước khi thanh toán.");
         }
 
+        String normalizedPhone = AppUtils.normalizePhone(form.getCustomerPhone());
+        if (form.getCustomerName() == null || form.getCustomerName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng nhập họ tên người nhận hàng.");
+        }
+        if (!AppUtils.isValidVietnamPhone(normalizedPhone)) {
+            throw new IllegalArgumentException("Số điện thoại người nhận không hợp lệ (VD: 0901234567).");
+        }
+        if (form.getCustomerAddress() == null || form.getCustomerAddress().trim().length() < 10) {
+            throw new IllegalArgumentException("Địa chỉ giao hàng quá ngắn (vui lòng nhập tối thiểu 10 ký tự).");
+        }
+
         CustomerOrder order = new CustomerOrder();
         order.setOrderCode(generateUniqueOrderCode());
         order.setCustomerName(form.getCustomerName().trim());
-        order.setCustomerPhone(form.getCustomerPhone().trim());
+        order.setCustomerPhone(normalizedPhone);
         order.setCustomerAddress(form.getCustomerAddress().trim());
         order.setNote(form.getNote() != null ? form.getNote().trim() : "");
         order.setPaymentMethod(form.getPaymentMethod());
         order.setDeliveryMethod(form.getDeliveryMethod());
         order.setStatus(OrderStatus.PENDING);
+        order.setPaymentStatus(PaymentStatus.UNPAID);
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
 
@@ -91,7 +104,7 @@ public class OrderService {
         // Layer 1: Voucher discount
         long voucherDiscount = 0;
         if (form.getVoucherCode() != null && !form.getVoucherCode().isBlank()) {
-            Voucher voucher = voucherService.validateAndGet(form.getVoucherCode(), subtotal);
+            Voucher voucher = voucherService.validateAndGet(form.getVoucherCode(), subtotal, normalizedPhone);
             voucherDiscount = voucher.calculateDiscount(subtotal);
             order.setVoucherCode(voucher.getCode());
             voucherService.markUsed(voucher);
@@ -133,16 +146,18 @@ public class OrderService {
         if (orderCode == null || orderCode.isBlank() || phone == null || phone.isBlank()) {
             return Optional.empty();
         }
-        return orderRepository.findByOrderCodeIgnoreCaseAndCustomerPhone(orderCode.trim(), phone.trim());
+        String normPhone = AppUtils.normalizePhone(phone);
+        return orderRepository.findByOrderCodeIgnoreCaseAndCustomerPhone(orderCode.trim(), normPhone);
     }
 
     public List<CustomerOrder> findOrdersForCustomer(String phone, String orderCodeFilter) {
+        String normPhone = AppUtils.normalizePhone(phone);
         if (orderCodeFilter != null && !orderCodeFilter.isBlank()) {
-            return orderRepository.findByOrderCodeIgnoreCaseAndCustomerPhone(orderCodeFilter.trim(), phone)
+            return orderRepository.findByOrderCodeIgnoreCaseAndCustomerPhone(orderCodeFilter.trim(), normPhone)
                     .map(List::of)
                     .orElse(List.of());
         }
-        return orderRepository.findByCustomerPhoneOrderByCreatedAtDesc(phone);
+        return orderRepository.findByCustomerPhoneOrderByCreatedAtDesc(normPhone);
     }
 
     @Transactional
@@ -211,6 +226,18 @@ public class OrderService {
             }
         }
 
+        // Auto-mark COD orders as PAID when COMPLETED
+        if (newStatus == OrderStatus.COMPLETED
+                && order.getPaymentMethod() == PaymentMethod.COD
+                && order.getPaymentStatusValue() == PaymentStatus.UNPAID) {
+            order.setPaymentStatus(PaymentStatus.PAID);
+            order.setPaidAt(LocalDateTime.now());
+        }
+        // Auto-mark REFUNDED when a paid order is RETURNED
+        if (newStatus == OrderStatus.RETURNED && order.getPaymentStatusValue() == PaymentStatus.PAID) {
+            order.setPaymentStatus(PaymentStatus.REFUNDED);
+        }
+
         // Reward 1% Tạp Hóa Xu when an order transitions to COMPLETED for the first time
         if (oldStatus == OrderStatus.SHIPPING && newStatus == OrderStatus.COMPLETED && order.getXuEarnedValue() == 0) {
             long rewardXu = Math.max(100L, Math.round(order.getTotalAmount() * 0.01));
@@ -220,6 +247,21 @@ public class OrderService {
         }
 
         order.setStatus(newStatus);
+        order.setUpdatedAt(LocalDateTime.now());
+        return orderRepository.save(order);
+    }
+
+    @Transactional
+    public CustomerOrder updatePaymentStatus(Long orderId, PaymentStatus newPaymentStatus, String paymentReference) {
+        CustomerOrder order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng #" + orderId));
+        order.setPaymentStatus(newPaymentStatus);
+        if (newPaymentStatus == PaymentStatus.PAID && order.getPaidAt() == null) {
+            order.setPaidAt(LocalDateTime.now());
+        }
+        if (paymentReference != null && !paymentReference.isBlank()) {
+            order.setPaymentReference(paymentReference.trim());
+        }
         order.setUpdatedAt(LocalDateTime.now());
         return orderRepository.save(order);
     }

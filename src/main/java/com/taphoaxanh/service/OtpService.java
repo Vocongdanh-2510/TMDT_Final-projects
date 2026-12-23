@@ -34,18 +34,11 @@ public class OtpService {
     }
 
     public String normalizePhone(String rawPhone) {
-        if (rawPhone == null) {
-            return "";
-        }
-        String digits = rawPhone.replaceAll("[^0-9]", "");
-        if (digits.startsWith("84") && digits.length() >= 11) {
-            digits = "0" + digits.substring(2);
-        }
-        return digits;
+        return AppUtils.normalizePhone(rawPhone);
     }
 
     public boolean isValidVietnamPhone(String normalizedPhone) {
-        return normalizedPhone != null && normalizedPhone.matches("^0[35789][0-9]{8}$");
+        return AppUtils.isValidVietnamPhone(normalizedPhone);
     }
 
     public String generateAndSendOtp(String rawPhone, String clientIp) {

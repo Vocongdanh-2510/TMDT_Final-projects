@@ -37,9 +37,9 @@ public class AdminVoucherController {
         try {
             voucherService.save(voucher);
             ra.addFlashAttribute("successMessage",
-                    "Đã lưu mã giảm giá \"" + voucher.getCode().toUpperCase() + "\" thành công!");
-        } catch (Exception ex) {
-            ra.addFlashAttribute("errorMessage", "Lỗi lưu mã giảm giá (có thể mã đã tồn tại): " + ex.getMessage());
+                    "Đã lưu mã giảm giá \"" + voucher.getCode().trim().toUpperCase() + "\" thành công!");
+        } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return "redirect:/admin/vouchers";
     }

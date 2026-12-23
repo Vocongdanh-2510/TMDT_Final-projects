@@ -75,6 +75,18 @@
                     <span>Thanh toán</span>
                     <strong th:text="${order.paymentMethod.label}"></strong>
                 </div>
+                <div class="summary-line">
+                    <span>Trạng thái thanh toán</span>
+                    <span class="badge" th:classappend="${order.paymentStatusValue.cssClass}" th:text="${order.paymentStatusValue.label}"></span>
+                </div>
+                <div class="summary-line" th:if="${!#strings.isEmpty(order.paymentReference)}">
+                    <span>Mã đối soát CK</span>
+                    <strong th:text="${order.paymentReference}"></strong>
+                </div>
+                <div class="alert alert-error" style="margin: 10px 0; font-size: 13px;"
+                     th:if="${order.paymentMethod.name() == 'BANK_TRANSFER' and order.paymentStatusValue.name() == 'UNPAID' and order.status.name() == 'PENDING'}">
+                    ⚠️ Đơn chuyển khoản VietQR này <strong>chưa xác nhận đã nhận tiền</strong>. Hãy đối soát tài khoản trước khi chuyển sang Đang giao!
+                </div>
                 <div class="summary-line" th:if="${!#strings.isEmpty(order.note)}">
                     <span>Ghi chú</span>
                     <em th:text="${order.note}"></em>
@@ -114,8 +126,26 @@
                     </div>
                     <button type="submit" class="btn btn-primary" style="width: 100%;">✅ Cập nhật trạng thái</button>
                     <p style="font-size: 12px; color: var(--slate-500); margin-top: 8px;">
-                        Lưu ý: Chuyển sang <strong>Hoàn thành</strong> tự cộng 1% Tạp Hóa Xu cho khách; chuyển sang <strong>Đã hủy / Đã hoàn trả</strong> tự hoàn kho & hoàn Xu.
+                        Lưu ý: Chuyển sang <strong>Hoàn thành</strong> tự cộng 1% Tạp Hóa Xu cho khách (đơn COD tự đánh dấu Đã thanh toán); chuyển sang <strong>Đã hủy / Đã hoàn trả</strong> tự hoàn kho, lượt Voucher & Xu.
                     </p>
+                </form>
+
+                <hr style="border: none; border-top: 1px solid var(--slate-200); margin: 18px 0;">
+
+                <form th:action="@{/admin/orders/{id}/payment-status(id=${order.id})}" method="post">
+                    <div class="form-group">
+                        <label for="paymentStatus">Đối soát Thanh toán (VietQR / COD)</label>
+                        <select id="paymentStatus" name="paymentStatus" class="form-select">
+                            <option th:each="ps : ${paymentStatuses}" th:value="${ps}" th:text="${ps.label}"
+                                    th:selected="${order.paymentStatusValue == ps}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="paymentReference">Mã giao dịch / Ghi chú đối soát (tùy chọn)</label>
+                        <input type="text" id="paymentReference" name="paymentReference" th:value="${order.paymentReference}"
+                               class="form-input" placeholder="VD: FT26357891234">
+                    </div>
+                    <button type="submit" class="btn btn-outline" style="width: 100%;">💳 Cập nhật trạng thái thanh toán</button>
                 </form>
             </div>
         </div>

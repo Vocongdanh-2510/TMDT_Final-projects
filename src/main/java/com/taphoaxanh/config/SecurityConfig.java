@@ -32,6 +32,14 @@ public class SecurityConfig {
                         .frameOptions(frame -> frame.sameOrigin())
                         .contentTypeOptions(ct -> {})
                         .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; " +
+                                "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; " +
+                                "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+                                "font-src 'self' https://fonts.gstatic.com; " +
+                                "img-src 'self' data: https://img.vietqr.io; " +
+                                "connect-src 'self'"
+                        ))
                 )
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())

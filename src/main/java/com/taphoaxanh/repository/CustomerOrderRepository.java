@@ -31,6 +31,30 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     long sumTotalAmountByStatus(@Param("status") OrderStatus status);
 
     @Query("""
+            SELECT COUNT(o) FROM CustomerOrder o
+            WHERE o.customerPhone = :phone
+              AND UPPER(o.voucherCode) = UPPER(:voucherCode)
+              AND o.status <> com.taphoaxanh.model.OrderStatus.CANCELLED
+            """)
+    long countActiveOrdersByPhoneAndVoucher(@Param("phone") String phone, @Param("voucherCode") String voucherCode);
+
+    @Query("""
+            SELECT CASE WHEN COUNT(i) > 0 THEN true ELSE false END
+            FROM OrderItem i
+            WHERE i.order.customerPhone = :phone
+              AND i.order.status = com.taphoaxanh.model.OrderStatus.COMPLETED
+              AND i.product.id = :productId
+            """)
+    boolean existsCompletedOrderWithProduct(@Param("phone") String phone, @Param("productId") Long productId);
+
+    @Query("""
+            SELECT COALESCE(SUM(o.totalAmount), 0) FROM CustomerOrder o
+            WHERE o.paymentStatus = com.taphoaxanh.model.PaymentStatus.PAID
+              AND o.status NOT IN (com.taphoaxanh.model.OrderStatus.CANCELLED, com.taphoaxanh.model.OrderStatus.RETURNED)
+            """)
+    long sumPaidRevenue();
+
+    @Query("""
             SELECT COALESCE(SUM(o.totalAmount), 0) FROM CustomerOrder o
             WHERE o.status NOT IN (com.taphoaxanh.model.OrderStatus.CANCELLED, com.taphoaxanh.model.OrderStatus.RETURNED)
             """)

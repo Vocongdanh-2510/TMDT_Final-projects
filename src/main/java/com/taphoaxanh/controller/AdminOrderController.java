@@ -3,6 +3,7 @@ package com.taphoaxanh.controller;
 import com.taphoaxanh.dto.CustomerSummary;
 import com.taphoaxanh.model.CustomerOrder;
 import com.taphoaxanh.model.OrderStatus;
+import com.taphoaxanh.model.PaymentStatus;
 import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.service.OrderService;
 import com.taphoaxanh.service.VietQrService;
@@ -41,7 +42,7 @@ public class AdminOrderController {
                              Model model) {
         List<CustomerOrder> orders;
         if (phone != null && !phone.isBlank()) {
-            orders = orderRepository.findByCustomerPhoneOrderByCreatedAtDesc(phone.trim());
+            orders = orderRepository.findByCustomerPhoneOrderByCreatedAtDesc(AppUtils.normalizePhone(phone));
         } else {
             orders = orderService.findAllOrders(status);
         }
@@ -63,6 +64,7 @@ public class AdminOrderController {
         model.addAttribute("activePage", "orders");
         model.addAttribute("order", order);
         model.addAttribute("allStatuses", OrderStatus.values());
+        model.addAttribute("paymentStatuses", PaymentStatus.values());
         model.addAttribute("carriers", List.of(
                 "Shipper nội bộ Tạp Hóa Xanh (Hỏa tốc 2h)",
                 "GHN - Giao Hàng Nhanh",
@@ -87,6 +89,20 @@ public class AdminOrderController {
         }
         if ("list".equals(returnTo)) {
             return "redirect:/admin/orders";
+        }
+        return "redirect:/admin/orders/" + id;
+    }
+
+    @PostMapping("/orders/{id}/payment-status")
+    public String updatePaymentStatus(@PathVariable Long id,
+                                      @RequestParam PaymentStatus paymentStatus,
+                                      @RequestParam(required = false) String paymentReference,
+                                      RedirectAttributes ra) {
+        try {
+            orderService.updatePaymentStatus(id, paymentStatus, paymentReference);
+            ra.addFlashAttribute("successMessage", "Đã cập nhật trạng thái thanh toán: " + paymentStatus.getLabel());
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return "redirect:/admin/orders/" + id;
     }

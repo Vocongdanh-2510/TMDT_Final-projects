@@ -4,10 +4,12 @@ import com.taphoaxanh.config.AdminAuthInterceptor;
 import com.taphoaxanh.dto.CartItem;
 import com.taphoaxanh.dto.CheckoutForm;
 import com.taphoaxanh.model.*;
+import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.repository.ProductReviewRepository;
 import com.taphoaxanh.service.*;
 import com.taphoaxanh.util.AppUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -33,6 +35,8 @@ public class StoreController {
     private final VoucherService voucherService;
     private final ProductReviewRepository reviewRepository;
     private final XuService xuService;
+    private final CustomerOrderRepository orderRepository;
+    private final RateLimiterService rateLimiterService;
 
     public StoreController(CatalogService catalogService,
                            CartService cartService,
@@ -41,7 +45,9 @@ public class StoreController {
                            CustomerRepository customerRepository,
                            VoucherService voucherService,
                            ProductReviewRepository reviewRepository,
-                           XuService xuService) {
+                           XuService xuService,
+                           CustomerOrderRepository orderRepository,
+                           RateLimiterService rateLimiterService) {
         this.catalogService = catalogService;
         this.cartService = cartService;
         this.orderService = orderService;
@@ -50,6 +56,8 @@ public class StoreController {
         this.voucherService = voucherService;
         this.reviewRepository = reviewRepository;
         this.xuService = xuService;
+        this.orderRepository = orderRepository;
+        this.rateLimiterService = rateLimiterService;
     }
 
     @GetMapping("/")
@@ -87,8 +95,8 @@ public class StoreController {
             return "redirect:/";
         }
         List<ProductReview> reviews = reviewRepository.findByProductIdOrderByCreatedAtDesc(product.getId());
-        double avgRating = reviews.isEmpty() ? 5.0
-                : Math.round(reviews.stream().mapToInt(ProductReview::getRating).average().orElse(5.0) * 10.0) / 10.0;
+        Double avgRating = reviews.isEmpty() ? null
+                : Math.round(reviews.stream().mapToInt(ProductReview::getRating).average().orElse(0.0) * 10.0) / 10.0;
 
         model.addAttribute("product", product);
         model.addAttribute("relatedProducts", catalogService.findRelatedProducts(product));
@@ -108,20 +116,28 @@ public class StoreController {
             ra.addFlashAttribute("infoMessage", "Vui lòng đăng nhập bằng SĐT để gửi đánh giá sản phẩm.");
             return "redirect:/login?next=/product/" + id;
         }
-        Product product = catalogService.findProductById(id).orElse(null);
+        Product product = catalogService.findProductById(id)
+                .filter(Product::isActive)
+                .orElse(null);
         if (product == null) {
+            ra.addFlashAttribute("errorMessage", "Sản phẩm không tồn tại hoặc đã ngừng kinh doanh.");
             return "redirect:/";
         }
         if (rating < 1 || rating > 5) {
             ra.addFlashAttribute("errorMessage", "Số sao đánh giá phải từ 1 đến 5.");
             return "redirect:/product/" + id;
         }
-        if (comment == null || comment.isBlank()) {
-            ra.addFlashAttribute("errorMessage", "Vui lòng nhập nội dung nhận xét.");
+        String trimmed = comment == null ? "" : comment.trim();
+        if (trimmed.length() < 5 || trimmed.length() > 1000) {
+            ra.addFlashAttribute("errorMessage", "Nội dung nhận xét phải từ 5 đến 1.000 ký tự.");
+            return "redirect:/product/" + id;
+        }
+        if (!orderRepository.existsCompletedOrderWithProduct(customer.getPhone(), product.getId())) {
+            ra.addFlashAttribute("errorMessage", "Chỉ khách hàng đã mua và hoàn thành đơn mới có thể đánh giá sản phẩm này.");
             return "redirect:/product/" + id;
         }
         boolean alreadyReviewed = reviewRepository.existsByProductIdAndCustomerPhone(product.getId(), customer.getPhone());
-        reviewRepository.save(new ProductReview(product, customer.getFullName(), customer.getPhone(), rating, comment.trim()));
+        reviewRepository.save(new ProductReview(product, customer.getFullName(), customer.getPhone(), rating, trimmed));
         if (!alreadyReviewed) {
             xuService.creditXu(customer.getPhone(), 300L, "REVIEW_REWARD",
                     "Thưởng đánh giá lần đầu cho sản phẩm \"" + product.getName() + "\"");
@@ -183,6 +199,10 @@ public class StoreController {
     public String submitCheckout(@RequestParam(defaultValue = "COD") PaymentMethod paymentMethod,
                                  @RequestParam(defaultValue = "STANDARD") DeliveryMethod deliveryMethod,
                                  @RequestParam(defaultValue = "0") long xuToUse,
+                                 @RequestParam(defaultValue = "false") boolean useCustomRecipient,
+                                 @RequestParam(required = false) String recipientName,
+                                 @RequestParam(required = false) String recipientPhone,
+                                 @RequestParam(required = false) String recipientAddress,
                                  @RequestParam(required = false) String note,
                                  @RequestParam(required = false) String voucherCode,
                                  HttpSession session,
@@ -203,9 +223,15 @@ public class StoreController {
         }
 
         CheckoutForm form = new CheckoutForm();
-        form.setCustomerName(customer.getFullName());
-        form.setCustomerPhone(customer.getPhone());
-        form.setCustomerAddress(customer.getAddress());
+        if (useCustomRecipient) {
+            form.setCustomerName(recipientName != null ? recipientName : "");
+            form.setCustomerPhone(recipientPhone != null ? recipientPhone : "");
+            form.setCustomerAddress(recipientAddress != null ? recipientAddress : "");
+        } else {
+            form.setCustomerName(customer.getFullName());
+            form.setCustomerPhone(customer.getPhone());
+            form.setCustomerAddress(customer.getAddress());
+        }
         form.setPaymentMethod(paymentMethod);
         form.setDeliveryMethod(deliveryMethod);
         form.setXuToUse(Math.max(0L, xuToUse));
@@ -349,6 +375,7 @@ public class StoreController {
     @GetMapping("/orders/track")
     public String trackOrders(@RequestParam(required = false) String orderCode,
                               @RequestParam(required = false) String phone,
+                              HttpServletRequest request,
                               HttpSession session,
                               Model model) {
         Customer customer = getLoggedInCustomer(session);
@@ -365,6 +392,13 @@ public class StoreController {
 
         model.addAttribute("isLoggedInCustomer", false);
         if (orderCode != null && !orderCode.isBlank() && phone != null && !phone.isBlank()) {
+            String ip = request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
+            if (!rateLimiterService.allowRequest("track:" + ip, 10, 300)) {
+                model.addAttribute("errorMessage", "Bạn tra cứu quá nhanh. Vui lòng thử lại sau ít phút.");
+                model.addAttribute("orders", List.of());
+                model.addAttribute("searched", false);
+                return "store/order-track";
+            }
             List<CustomerOrder> found = orderService.trackOrderForGuest(orderCode, phone)
                     .map(o -> {
                         rememberSessionOrder(session, o.getOrderCode());

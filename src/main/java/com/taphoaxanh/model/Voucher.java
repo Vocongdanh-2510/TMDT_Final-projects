@@ -51,7 +51,11 @@ public class Voucher {
     @Column(nullable = false)
     private int usedCount = 0;
 
+    private LocalDate startDate;
+
     private LocalDate expiryDate;
+
+    private Integer maxUsagePerCustomer = 1;
 
     @Column(nullable = false)
     private boolean active = true;
@@ -60,6 +64,10 @@ public class Voucher {
     private Long version = 0L;
 
     public Voucher() {
+    }
+
+    public boolean isNotStarted() {
+        return startDate != null && LocalDate.now().isBefore(startDate);
     }
 
     public boolean isExpired() {
@@ -156,6 +164,26 @@ public class Voucher {
 
     public void setUsedCount(int usedCount) {
         this.usedCount = usedCount;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate) {
+        this.startDate = startDate;
+    }
+
+    public Integer getMaxUsagePerCustomer() {
+        return maxUsagePerCustomer;
+    }
+
+    public int getMaxUsagePerCustomerValue() {
+        return maxUsagePerCustomer != null && maxUsagePerCustomer > 0 ? maxUsagePerCustomer : 1;
+    }
+
+    public void setMaxUsagePerCustomer(Integer maxUsagePerCustomer) {
+        this.maxUsagePerCustomer = maxUsagePerCustomer;
     }
 
     public LocalDate getExpiryDate() {

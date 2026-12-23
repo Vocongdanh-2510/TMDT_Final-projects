@@ -55,4 +55,19 @@ public final class AppUtils {
         }
         return phone.substring(0, 3) + "****" + phone.substring(phone.length() - 3);
     }
+
+    public static String normalizePhone(String rawPhone) {
+        if (rawPhone == null) {
+            return "";
+        }
+        String digits = rawPhone.replaceAll("[^0-9]", "");
+        if (digits.startsWith("84") && digits.length() >= 11) {
+            digits = "0" + digits.substring(2);
+        }
+        return digits;
+    }
+
+    public static boolean isValidVietnamPhone(String normalizedPhone) {
+        return normalizedPhone != null && normalizedPhone.matches("^0[35789][0-9]{8}$");
+    }
 }
