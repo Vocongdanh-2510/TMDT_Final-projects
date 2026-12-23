@@ -12,9 +12,12 @@ import java.nio.file.Paths;
 public class WebConfig implements WebMvcConfigurer {
 
     private final AdminAuthInterceptor adminAuthInterceptor;
+    private final ShipperAuthInterceptor shipperAuthInterceptor;
 
-    public WebConfig(AdminAuthInterceptor adminAuthInterceptor) {
+    public WebConfig(AdminAuthInterceptor adminAuthInterceptor,
+                     ShipperAuthInterceptor shipperAuthInterceptor) {
         this.adminAuthInterceptor = adminAuthInterceptor;
+        this.shipperAuthInterceptor = shipperAuthInterceptor;
     }
 
     @Override
@@ -22,6 +25,9 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(adminAuthInterceptor)
                 .addPathPatterns("/admin/**")
                 .excludePathPatterns("/admin/login", "/admin/logout");
+        registry.addInterceptor(shipperAuthInterceptor)
+                .addPathPatterns("/shipper/**")
+                .excludePathPatterns("/shipper/login", "/shipper/logout");
     }
 
     @Override

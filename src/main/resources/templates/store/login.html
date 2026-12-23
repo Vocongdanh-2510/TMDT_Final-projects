@@ -16,15 +16,19 @@
                 </p>
             </div>
 
-            <!-- 2 Role Tabs: Khách hàng vs Quản trị viên -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--slate-100); padding: 5px; border-radius: 12px; margin-bottom: 22px;">
+            <!-- 3 Role Tabs: Khách hàng | Shipper | Quản trị viên -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; background: var(--slate-100); padding: 5px; border-radius: 12px; margin-bottom: 22px;">
                 <button type="button" id="tab-customer-btn" onclick="switchLoginRole('customer')"
-                        style="border: none; cursor: pointer; padding: 10px 12px; border-radius: 9px; font-size: 13px; font-weight: 800; background: var(--white); color: var(--green-700); box-shadow: 0 2px 6px rgba(15,23,42,0.08); font-family: inherit;">
+                        style="border: none; cursor: pointer; padding: 9px 6px; border-radius: 9px; font-size: 12px; font-weight: 800; background: var(--white); color: var(--green-700); box-shadow: 0 2px 6px rgba(15,23,42,0.08); font-family: inherit;">
                     👤 Khách hàng
                 </button>
+                <button type="button" id="tab-shipper-btn" onclick="switchLoginRole('shipper')"
+                        style="border: none; cursor: pointer; padding: 9px 6px; border-radius: 9px; font-size: 12px; font-weight: 700; background: transparent; color: var(--slate-600); box-shadow: none; font-family: inherit;">
+                    🚚 Shipper
+                </button>
                 <button type="button" id="tab-admin-btn" onclick="switchLoginRole('admin')"
-                        style="border: none; cursor: pointer; padding: 10px 12px; border-radius: 9px; font-size: 13px; font-weight: 700; background: transparent; color: var(--slate-600); box-shadow: none; font-family: inherit;">
-                    ⚙️ Quản trị viên (Admin)
+                        style="border: none; cursor: pointer; padding: 9px 6px; border-radius: 9px; font-size: 12px; font-weight: 700; background: transparent; color: var(--slate-600); box-shadow: none; font-family: inherit;">
+                    ⚙️ Admin
                 </button>
             </div>
 
@@ -85,7 +89,26 @@
                 </form>
             </div>
 
-            <!-- PANEL 2: QUẢN TRỊ VIÊN (ADMIN) -->
+            <!-- PANEL 2: SHIPPER -->
+            <div id="panel-shipper" style="display: none;">
+                <form th:action="@{/shipper/login}" method="post">
+                    <div class="form-group">
+                        <label for="shipperUsername">Tài khoản Shipper *</label>
+                        <input type="text" id="shipperUsername" name="username" class="form-input"
+                               placeholder="Nhập tài khoản giao hàng" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="shipperPassword">Mật khẩu *</label>
+                        <input type="password" id="shipperPassword" name="password" class="form-input"
+                               placeholder="Nhập mật khẩu" required>
+                    </div>
+                    <button type="submit" class="btn btn-orange" style="width: 100%; padding: 13px; font-size: 15px;">
+                        🚚 Đăng nhập Cổng Giao Hàng
+                    </button>
+                </form>
+            </div>
+
+            <!-- PANEL 3: QUẢN TRỊ VIÊN (ADMIN) -->
             <div id="panel-admin" style="display: none;">
                 <form th:action="@{/admin/login}" method="post">
                     <div class="form-group">
@@ -107,35 +130,31 @@
 
         <script>
             function switchLoginRole(role) {
-                const isAdmin = role === 'admin';
-                document.getElementById('panel-customer').style.display = isAdmin ? 'none' : 'block';
-                document.getElementById('panel-admin').style.display = isAdmin ? 'block' : 'none';
-                document.getElementById('login-role-icon').textContent = isAdmin ? '⚙️' : '📱';
-                document.getElementById('login-role-sub').textContent = isAdmin
-                    ? 'Đăng nhập bằng tài khoản quản trị viên để điều hành cửa hàng'
-                    : 'Xác thực nhanh qua mã OTP SMS để mua sắm và theo dõi đơn hàng';
-
-                const cBtn = document.getElementById('tab-customer-btn');
-                const aBtn = document.getElementById('tab-admin-btn');
-                if (isAdmin) {
-                    aBtn.style.background = 'var(--white)';
-                    aBtn.style.color = 'var(--green-700)';
-                    aBtn.style.fontWeight = '800';
-                    aBtn.style.boxShadow = '0 2px 6px rgba(15,23,42,0.08)';
-                    cBtn.style.background = 'transparent';
-                    cBtn.style.color = 'var(--slate-600)';
-                    cBtn.style.fontWeight = '700';
-                    cBtn.style.boxShadow = 'none';
-                } else {
-                    cBtn.style.background = 'var(--white)';
-                    cBtn.style.color = 'var(--green-700)';
-                    cBtn.style.fontWeight = '800';
-                    cBtn.style.boxShadow = '0 2px 6px rgba(15,23,42,0.08)';
-                    aBtn.style.background = 'transparent';
-                    aBtn.style.color = 'var(--slate-600)';
-                    aBtn.style.fontWeight = '700';
-                    aBtn.style.boxShadow = 'none';
-                }
+                const panels = { customer: 'panel-customer', shipper: 'panel-shipper', admin: 'panel-admin' };
+                const btns = { customer: 'tab-customer-btn', shipper: 'tab-shipper-btn', admin: 'tab-admin-btn' };
+                const icons = { customer: '📱', shipper: '🚚', admin: '⚙️' };
+                const subs = {
+                    customer: 'Xác thực nhanh qua mã OTP SMS để mua sắm và theo dõi đơn hàng',
+                    shipper: 'Đăng nhập tài khoản Shipper để nhận đơn, xem lộ trình Google Maps & giao hàng',
+                    admin: 'Đăng nhập bằng tài khoản quản trị viên để điều hành cửa hàng'
+                };
+                document.getElementById('login-role-icon').textContent = icons[role];
+                document.getElementById('login-role-sub').textContent = subs[role];
+                Object.keys(panels).forEach(k => {
+                    document.getElementById(panels[k]).style.display = (k === role) ? 'block' : 'none';
+                    const b = document.getElementById(btns[k]);
+                    if (k === role) {
+                        b.style.background = 'var(--white)';
+                        b.style.color = k === 'shipper' ? 'var(--orange-600)' : 'var(--green-700)';
+                        b.style.fontWeight = '800';
+                        b.style.boxShadow = '0 2px 6px rgba(15,23,42,0.08)';
+                    } else {
+                        b.style.background = 'transparent';
+                        b.style.color = 'var(--slate-600)';
+                        b.style.fontWeight = '700';
+                        b.style.boxShadow = 'none';
+                    }
+                });
             }
         </script>
     </div>

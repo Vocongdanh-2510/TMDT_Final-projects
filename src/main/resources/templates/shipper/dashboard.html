@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/admin-layout :: head('Cổng Giao Hàng Shipper')}"></head>
+<body style="background: var(--slate-100); min-height: 100vh;">
+
+<header style="background: #0f172a; color: white; padding: 14px 0;">
+    <div class="container" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <span style="font-size: 24px;">🚚</span>
+            <div>
+                <div style="font-weight: 800; font-size: 16px;">Tạp Hóa Xanh — Cổng Shipper</div>
+                <div style="font-size: 12px; color: #94a3b8;" th:text="${shipper.fullName} + ' • ' + ${shipper.phone} + (${!#strings.isEmpty(shipper.vehiclePlate)} ? (' • Biển số: ' + ${shipper.vehiclePlate}) : '')"></div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a th:href="@{/}" class="btn btn-outline btn-sm" style="background: rgba(255,255,255,0.1); color: white; border-color: rgba(255,255,255,0.2);">🏠 Trang chủ</a>
+            <a th:href="@{/shipper/logout}" class="btn btn-danger btn-sm">🚪 Đăng xuất</a>
+        </div>
+    </div>
+</header>
+
+<main class="section">
+    <div class="container" style="max-width: 980px;">
+        <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <!-- Shipper KPIs -->
+        <div class="stats-grid" style="margin-bottom: 22px;">
+            <div class="stat-card">
+                <div class="stat-label">Chờ nhận đi giao</div>
+                <div class="stat-value" style="color: var(--amber-600);" th:text="${pendingCount}">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Đang trên đường giao</div>
+                <div class="stat-value" style="color: #2563eb;" th:text="${shippingCount}">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Đã giao thành công</div>
+                <div class="stat-value" style="color: var(--green-700);" th:text="${completedCount}">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Tổng COD đã thu</div>
+                <div class="stat-value" style="color: var(--orange-600);" th:text="${#numbers.formatInteger(codCollected, 1, 'POINT')} + '₫'">0₫</div>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 16px; background: var(--green-50); border-color: #86efac; padding: 12px 18px; font-size: 13px;">
+            📍 <strong>Điểm xuất phát (Kho cửa hàng):</strong> <span th:text="${storeOrigin}"></span>
+        </div>
+
+        <div class="card" th:if="${#lists.isEmpty(orders)}" style="text-align: center; padding: 48px 20px;">
+            <div style="font-size: 46px; margin-bottom: 10px;">📭</div>
+            <h3>Chưa có đơn hàng nào được phân công</h3>
+            <p style="color: var(--slate-500); margin-top: 6px;">Khi quản trị viên gán đơn giao hàng cho bạn, đơn sẽ tự động xuất hiện tại đây.</p>
+        </div>
+
+        <div th:each="o : ${orders}" class="card" style="margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--slate-200);">
+                <div>
+                    <div style="font-size: 12px; color: var(--slate-500);">MÃ ĐƠN HÀNG</div>
+                    <strong style="font-size: 18px; color: var(--green-700);" th:text="${o.orderCode}"></strong>
+                    <span class="badge" style="margin-left: 8px;" th:classappend="${o.status.cssClass}" th:text="${o.status.label}"></span>
+                    <span class="badge" style="margin-left: 6px;" th:classappend="${o.paymentStatusValue.cssClass}" th:text="${o.paymentStatusValue.label}"></span>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 12px; color: var(--slate-500);">TIỀN CẦN THU (COD)</div>
+                    <strong style="font-size: 20px;"
+                            th:style="${codToCollect[o.id] > 0} ? 'color: var(--orange-600);' : 'color: var(--green-700);'"
+                            th:text="${codToCollect[o.id] > 0} ? (${#numbers.formatInteger(codToCollect[o.id], 1, 'POINT')} + '₫') : '0₫ (Đã thanh toán)'"></strong>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 14px 0; font-size: 14px; line-height: 1.7;">
+                <div>
+                    <div>👤 <strong>Người nhận:</strong> <span th:text="${o.customerName}"></span></div>
+                    <div>📞 <strong>SĐT:</strong> <a th:href="'tel:' + ${o.customerPhone}" style="color: var(--green-700); font-weight: 700;" th:text="${o.customerPhone}"></a></div>
+                    <div>🏠 <strong>Địa chỉ:</strong> <span th:text="${o.customerAddress}"></span></div>
+                    <div th:if="${!#strings.isEmpty(o.note)}">📝 <strong>Ghi chú:</strong> <em th:text="${o.note}"></em></div>
+                </div>
+                <div style="background: var(--slate-100); padding: 12px 14px; border-radius: 10px; font-size: 13px;">
+                    <div>🚚 <strong>Hình thức:</strong> <span th:text="${o.deliveryMethodValue.label}"></span></div>
+                    <div th:if="${o.estimatedDistanceKm != null}">📏 <strong>Quãng đường dự kiến:</strong> <strong th:text="${o.estimatedDistanceKm} + ' km'"></strong></div>
+                    <div th:if="${o.estimatedDeliveryAt != null}">⏱️ <strong>Hạn giao dự kiến:</strong> <strong style="color: var(--orange-600);" th:text="${#temporals.format(o.estimatedDeliveryAt, 'HH:mm dd/MM/yyyy')}"></strong></div>
+                    <div style="margin-top: 8px;">
+                        <a th:href="${mapsUrls[o.id]}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="background: white;">
+                            🗺️ Mở Google Maps dẫn đường
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--slate-200);"
+                 th:if="${o.status.name() == 'PENDING' or o.status.name() == 'SHIPPING'}">
+                <form th:if="${o.status.name() == 'PENDING'}" th:action="@{/shipper/orders/{id}/start(id=${o.id})}" method="post">
+                    <button type="submit" class="btn btn-primary">🚚 Nhận đơn & Bắt đầu đi giao</button>
+                </form>
+                <form th:if="${o.status.name() == 'SHIPPING'}" th:action="@{/shipper/orders/{id}/complete(id=${o.id})}" method="post"
+                      onsubmit="return confirm('Xác nhận đã giao hàng thành công cho khách?');">
+                    <button type="submit" class="btn btn-primary">✅ Xác nhận Giao thành công</button>
+                </form>
+                <form th:if="${o.status.name() == 'SHIPPING'}" th:action="@{/shipper/orders/{id}/fail(id=${o.id})}" method="post"
+                      style="display: flex; gap: 8px; flex: 1; min-width: 240px;"
+                      onsubmit="return confirm('Xác nhận báo giao hàng thất bại (hệ thống sẽ hoàn tồn kho)?');">
+                    <input type="text" name="reason" class="form-input" placeholder="Lý do giao thất bại (VD: Khách không nghe máy...)" style="flex: 1;">
+                    <button type="submit" class="btn btn-danger btn-sm">❌ Giao thất bại</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

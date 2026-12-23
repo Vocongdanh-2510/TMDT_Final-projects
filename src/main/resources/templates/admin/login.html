@@ -10,13 +10,17 @@
         <p style="font-size: 13px; color: var(--slate-500); margin-top: 4px;">Đăng nhập để quản lý sản phẩm, tồn kho và đơn hàng</p>
     </div>
 
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--slate-100); padding: 5px; border-radius: 12px; margin-bottom: 22px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; background: var(--slate-100); padding: 5px; border-radius: 12px; margin-bottom: 22px;">
         <a th:href="@{/login}"
-           style="text-align: center; padding: 9px 10px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--slate-600); text-decoration: none;">
-            👤 Khách hàng
+           style="text-align: center; padding: 8px 6px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--slate-600); text-decoration: none;">
+            👤 Khách
         </a>
-        <span style="text-align: center; padding: 9px 10px; border-radius: 9px; font-size: 13px; font-weight: 800; background: var(--white); color: var(--green-700); box-shadow: 0 2px 6px rgba(15,23,42,0.08);">
-            ⚙️ Quản trị viên
+        <a th:href="@{/shipper/login}"
+           style="text-align: center; padding: 8px 6px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--slate-600); text-decoration: none;">
+            🚚 Shipper
+        </a>
+        <span style="text-align: center; padding: 8px 6px; border-radius: 9px; font-size: 12px; font-weight: 800; background: var(--white); color: var(--green-700); box-shadow: 0 2px 6px rgba(15,23,42,0.08);">
+            ⚙️ Admin
         </span>
     </div>
 

@@ -68,6 +68,24 @@ public class CustomerOrder {
     @Column(length = 80)
     private String shippingCarrier;
 
+    private Long shipperId;
+
+    @Column(length = 100)
+    private String shipperName;
+
+    private Double estimatedDistanceKm;
+
+    private Integer estimatedMinutes;
+
+    private LocalDateTime estimatedDeliveryAt;
+
+    private LocalDateTime shippedAt;
+
+    private LocalDateTime deliveredAt;
+
+    @Column(length = 300)
+    private String deliveryFailReason;
+
     @Column
     private Long xuUsed = 0L;
 
@@ -269,6 +287,70 @@ public class CustomerOrder {
 
     public void setShippingCarrier(String shippingCarrier) {
         this.shippingCarrier = shippingCarrier;
+    }
+
+    public Long getShipperId() {
+        return shipperId;
+    }
+
+    public void setShipperId(Long shipperId) {
+        this.shipperId = shipperId;
+    }
+
+    public String getShipperName() {
+        return shipperName;
+    }
+
+    public void setShipperName(String shipperName) {
+        this.shipperName = shipperName;
+    }
+
+    public Double getEstimatedDistanceKm() {
+        return estimatedDistanceKm;
+    }
+
+    public void setEstimatedDistanceKm(Double estimatedDistanceKm) {
+        this.estimatedDistanceKm = estimatedDistanceKm;
+    }
+
+    public Integer getEstimatedMinutes() {
+        return estimatedMinutes;
+    }
+
+    public void setEstimatedMinutes(Integer estimatedMinutes) {
+        this.estimatedMinutes = estimatedMinutes;
+    }
+
+    public LocalDateTime getEstimatedDeliveryAt() {
+        return estimatedDeliveryAt;
+    }
+
+    public void setEstimatedDeliveryAt(LocalDateTime estimatedDeliveryAt) {
+        this.estimatedDeliveryAt = estimatedDeliveryAt;
+    }
+
+    public LocalDateTime getShippedAt() {
+        return shippedAt;
+    }
+
+    public void setShippedAt(LocalDateTime shippedAt) {
+        this.shippedAt = shippedAt;
+    }
+
+    public LocalDateTime getDeliveredAt() {
+        return deliveredAt;
+    }
+
+    public void setDeliveredAt(LocalDateTime deliveredAt) {
+        this.deliveredAt = deliveredAt;
+    }
+
+    public String getDeliveryFailReason() {
+        return deliveryFailReason;
+    }
+
+    public void setDeliveryFailReason(String deliveryFailReason) {
+        this.deliveryFailReason = deliveryFailReason;
     }
 
     public long getXuUsedValue() {

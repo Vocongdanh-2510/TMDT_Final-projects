@@ -388,4 +388,58 @@ class TapHoaOnlineApplicationTests {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("errorMessage"));
     }
+
+    @Test
+    void deliveryEstimateApiAndShipperWorkflowWorkEndToEnd() throws Exception {
+        // 1. Delivery ETA API returns distance, etaLabel & Google Maps directions URL
+        mockMvc.perform(post("/api/delivery/estimate")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"address\":\"Số 10 Lê Lợi, Quận 1, TP.HCM\",\"deliveryMethod\":\"EXPRESS\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.distanceKm").isNumber())
+                .andExpect(jsonPath("$.etaLabel").isNotEmpty())
+                .andExpect(jsonPath("$.googleMapsUrl").isNotEmpty());
+
+        // 2. Unauthenticated /shipper redirects to /shipper/login
+        mockMvc.perform(get("/shipper"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/shipper/login"));
+
+        // 3. Shipper1 logs in with BCrypt password and sees dashboard
+        MockHttpSession shipperSession = new MockHttpSession();
+        mockMvc.perform(post("/shipper/login")
+                        .with(csrf())
+                        .session(shipperSession)
+                        .param("username", "shipper1")
+                        .param("password", "123456"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/shipper"));
+
+        mockMvc.perform(get("/shipper").session(shipperSession))
+                .andExpect(status().isOk());
+
+        // 4. Admin assigns an order to shipper1 -> shipper1 delivers -> COD auto-PAID & COMPLETED
+        CustomerOrder pending = orderRepository.findByStatusOrderByCreatedAtDesc(OrderStatus.PENDING)
+                .stream().findFirst().orElseThrow();
+        Long shipper1Id = (Long) shipperSession.getAttribute(com.taphoaxanh.config.ShipperAuthInterceptor.SHIPPER_SESSION_KEY);
+        orderService.assignShipper(pending.getId(), shipper1Id);
+
+        mockMvc.perform(post("/shipper/orders/" + pending.getId() + "/start")
+                        .with(csrf())
+                        .session(shipperSession))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/shipper"));
+        assertThat(orderRepository.findById(pending.getId()).orElseThrow().getStatus()).isEqualTo(OrderStatus.SHIPPING);
+
+        mockMvc.perform(post("/shipper/orders/" + pending.getId() + "/complete")
+                        .with(csrf())
+                        .session(shipperSession))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/shipper"));
+        CustomerOrder done = orderRepository.findById(pending.getId()).orElseThrow();
+        assertThat(done.getStatus()).isEqualTo(OrderStatus.COMPLETED);
+        assertThat(done.getDeliveredAt()).isNotNull();
+    }
 }

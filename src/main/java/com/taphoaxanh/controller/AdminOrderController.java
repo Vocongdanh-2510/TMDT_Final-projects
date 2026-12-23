@@ -5,6 +5,8 @@ import com.taphoaxanh.model.CustomerOrder;
 import com.taphoaxanh.model.OrderStatus;
 import com.taphoaxanh.model.PaymentStatus;
 import com.taphoaxanh.repository.CustomerOrderRepository;
+import com.taphoaxanh.repository.ShipperRepository;
+import com.taphoaxanh.service.DeliveryEstimateService;
 import com.taphoaxanh.service.OrderService;
 import com.taphoaxanh.service.VietQrService;
 import com.taphoaxanh.util.AppUtils;
@@ -26,13 +28,19 @@ public class AdminOrderController {
 
     private final OrderService orderService;
     private final CustomerOrderRepository orderRepository;
+    private final ShipperRepository shipperRepository;
+    private final DeliveryEstimateService deliveryEstimateService;
     private final VietQrService vietQrService;
 
     public AdminOrderController(OrderService orderService,
                                 CustomerOrderRepository orderRepository,
+                                ShipperRepository shipperRepository,
+                                DeliveryEstimateService deliveryEstimateService,
                                 VietQrService vietQrService) {
         this.orderService = orderService;
         this.orderRepository = orderRepository;
+        this.shipperRepository = shipperRepository;
+        this.deliveryEstimateService = deliveryEstimateService;
         this.vietQrService = vietQrService;
     }
 
@@ -65,6 +73,8 @@ public class AdminOrderController {
         model.addAttribute("order", order);
         model.addAttribute("allStatuses", OrderStatus.values());
         model.addAttribute("paymentStatuses", PaymentStatus.values());
+        model.addAttribute("activeShippers", shipperRepository.findByActiveTrueOrderByFullNameAsc());
+        model.addAttribute("googleMapsUrl", deliveryEstimateService.buildGoogleMapsDirectionsUrl(order.getCustomerAddress()));
         model.addAttribute("carriers", List.of(
                 "Shipper nội bộ Tạp Hóa Xanh (Hỏa tốc 2h)",
                 "GHN - Giao Hàng Nhanh",
@@ -89,6 +99,21 @@ public class AdminOrderController {
         }
         if ("list".equals(returnTo)) {
             return "redirect:/admin/orders";
+        }
+        return "redirect:/admin/orders/" + id;
+    }
+
+    @PostMapping("/orders/{id}/assign-shipper")
+    public String assignShipper(@PathVariable Long id,
+                                @RequestParam(required = false) Long shipperId,
+                                RedirectAttributes ra) {
+        try {
+            orderService.assignShipper(id, shipperId);
+            ra.addFlashAttribute("successMessage", shipperId != null
+                    ? "Đã phân công Shipper nội bộ giao đơn hàng thành công!"
+                    : "Đã hủy phân công Shipper nội bộ.");
+        } catch (IllegalArgumentException ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return "redirect:/admin/orders/" + id;
     }

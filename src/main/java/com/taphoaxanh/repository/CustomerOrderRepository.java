@@ -25,6 +25,10 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
 
     List<CustomerOrder> findByCustomerPhoneOrderByCreatedAtDesc(String customerPhone);
 
+    List<CustomerOrder> findByShipperIdOrderByCreatedAtDesc(Long shipperId);
+
+    long countByShipperIdAndStatus(Long shipperId, OrderStatus status);
+
     long countByStatus(OrderStatus status);
 
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM CustomerOrder o WHERE o.status = :status")

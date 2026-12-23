@@ -100,10 +100,38 @@
                     <span>Đơn vị vận chuyển</span>
                     <strong th:text="${order.shippingCarrier}"></strong>
                 </div>
+                <div class="summary-line" th:if="${!#strings.isEmpty(order.shipperName)}">
+                    <span>Shipper phụ trách</span>
+                    <strong style="color: var(--orange-600);" th:text="${order.shipperName}"></strong>
+                </div>
+                <div class="summary-line" th:if="${order.estimatedDistanceKm != null}">
+                    <span>Khoảng cách & ETA</span>
+                    <strong th:text="${order.estimatedDistanceKm} + ' km • ' + (${order.estimatedDeliveryAt != null} ? ${#temporals.format(order.estimatedDeliveryAt, 'HH:mm dd/MM')} : '')"></strong>
+                </div>
+                <div style="margin: 8px 0 12px;">
+                    <a th:href="${googleMapsUrl}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="width: 100%; justify-content: center;">
+                        🗺️ Xem lộ trình trên Google Maps
+                    </a>
+                </div>
                 <div class="summary-line" th:if="${!#strings.isEmpty(order.returnReason)}" style="color: var(--red-600);">
                     <span>Yêu cầu đổi trả</span>
                     <strong th:text="${order.returnReason} + ' (Hoàn: ' + ${order.refundMethod} + ')'"></strong>
                 </div>
+
+                <hr style="border: none; border-top: 1px solid var(--slate-200); margin: 18px 0;">
+
+                <form th:action="@{/admin/orders/{id}/assign-shipper(id=${order.id})}" method="post" style="margin-bottom: 16px;">
+                    <div class="form-group">
+                        <label for="shipperId">Phân công Shipper nội bộ (Cổng Shipper)</label>
+                        <select id="shipperId" name="shipperId" class="form-select">
+                            <option value="">-- Chưa phân công Shipper nội bộ --</option>
+                            <option th:each="sp : ${activeShippers}" th:value="${sp.id}"
+                                    th:text="${sp.fullName} + ' (' + ${sp.phone} + ')'"
+                                    th:selected="${order.shipperId != null and order.shipperId == sp.id}"></option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-orange" style="width: 100%;">🚚 Phân công Shipper giao đơn này</button>
+                </form>
 
                 <hr style="border: none; border-top: 1px solid var(--slate-200); margin: 18px 0;">
 

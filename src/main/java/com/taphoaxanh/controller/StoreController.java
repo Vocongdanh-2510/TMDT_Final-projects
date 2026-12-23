@@ -37,6 +37,7 @@ public class StoreController {
     private final XuService xuService;
     private final CustomerOrderRepository orderRepository;
     private final RateLimiterService rateLimiterService;
+    private final DeliveryEstimateService deliveryEstimateService;
 
     public StoreController(CatalogService catalogService,
                            CartService cartService,
@@ -47,7 +48,8 @@ public class StoreController {
                            ProductReviewRepository reviewRepository,
                            XuService xuService,
                            CustomerOrderRepository orderRepository,
-                           RateLimiterService rateLimiterService) {
+                           RateLimiterService rateLimiterService,
+                           DeliveryEstimateService deliveryEstimateService) {
         this.catalogService = catalogService;
         this.cartService = cartService;
         this.orderService = orderService;
@@ -58,6 +60,7 @@ public class StoreController {
         this.xuService = xuService;
         this.orderRepository = orderRepository;
         this.rateLimiterService = rateLimiterService;
+        this.deliveryEstimateService = deliveryEstimateService;
     }
 
     @GetMapping("/")
@@ -187,6 +190,7 @@ public class StoreController {
         model.addAttribute("shippingFee", shippingFee);
         model.addAttribute("grandTotal", grandTotal);
         model.addAttribute("deliveryMethods", DeliveryMethod.values());
+        model.addAttribute("deliveryEstimate", deliveryEstimateService.estimate(customer.getAddress(), DeliveryMethod.STANDARD));
         model.addAttribute("paymentMethods", PaymentMethod.values());
         model.addAttribute("bankConfig", vietQrService.getActiveConfig());
         model.addAttribute("transferContent", transferContent);

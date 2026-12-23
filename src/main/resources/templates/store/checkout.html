@@ -66,7 +66,7 @@
 
                 <h3 style="font-size: 17px; font-weight: 800; margin: 22px 0 12px;">🚚 Hình thức giao hàng</h3>
                 <label class="payment-option" th:each="dm, idx : ${deliveryMethods}">
-                    <input type="radio" name="deliveryMethod" th:value="${dm}" th:checked="${idx.first}" onchange="applyVoucher()">
+                    <input type="radio" name="deliveryMethod" th:value="${dm}" th:checked="${idx.first}" onchange="applyVoucher(); refreshDeliveryEta();">
                     <div style="flex: 1;">
                         <div style="display: flex; justify-content: space-between; align-items: center;">
                             <strong th:text="${dm.label}">Giao tiêu chuẩn</strong>
@@ -76,6 +76,40 @@
                         <div style="font-size: 12px; color: var(--slate-500);" th:text="${dm.description}"></div>
                     </div>
                 </label>
+
+                <!-- Google Maps Distance & ETA Preview Box -->
+                <div id="delivery-eta-box" th:if="${deliveryEstimate != null}"
+                     th:attr="data-default-address=${customer.address}"
+                     style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px 14px; margin-top: 10px; font-size: 13px; line-height: 1.65;">
+                    <div style="font-weight: 800; color: #1d4ed8;">🗺️ Ước tính thời gian giao hàng đến địa chỉ của bạn</div>
+                    <div>• Khoảng cách từ kho: <strong id="eta-distance-text" th:text="${deliveryEstimate.distanceKm} + ' km'"></strong></div>
+                    <div>• Thời gian dự kiến: <strong id="eta-label-text" style="color: var(--orange-600);" th:text="${deliveryEstimate.etaLabel}"></strong></div>
+                    <div style="font-size: 11px; color: var(--slate-500);" id="eta-source-text" th:text="'Nguồn tính toán: ' + ${deliveryEstimate.source}"></div>
+                </div>
+                <script>
+                    async function refreshDeliveryEta() {
+                        const box = document.getElementById('delivery-eta-box');
+                        if (!box) return;
+                        const useCustom = document.getElementById('useCustomRecipient')?.checked;
+                        const customAddr = document.getElementById('recipientAddress')?.value || '';
+                        const addr = (useCustom && customAddr.trim().length > 3) ? customAddr : (box.getAttribute('data-default-address') || '');
+                        const dm = document.querySelector('input[name="deliveryMethod"]:checked')?.value || 'STANDARD';
+                        try {
+                            const res = await fetch('/api/delivery/estimate', {
+                                method: 'POST',
+                                headers: apiHeaders(),
+                                body: JSON.stringify({ address: addr, deliveryMethod: dm })
+                            });
+                            const data = await res.json();
+                            if (data.success) {
+                                document.getElementById('eta-distance-text').textContent = data.distanceKm + ' km';
+                                document.getElementById('eta-label-text').textContent = data.etaLabel;
+                                document.getElementById('eta-source-text').textContent = 'Nguồn tính toán: ' + data.source;
+                            }
+                        } catch (e) {}
+                    }
+                    document.getElementById('recipientAddress')?.addEventListener('blur', refreshDeliveryEta);
+                </script>
 
                 <h3 style="font-size: 17px; font-weight: 800; margin: 22px 0 12px;">Phương thức thanh toán</h3>
 

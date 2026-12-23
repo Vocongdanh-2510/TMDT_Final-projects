@@ -6,6 +6,7 @@ import com.taphoaxanh.model.*;
 import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.repository.ProductRepository;
+import com.taphoaxanh.repository.ShipperRepository;
 import com.taphoaxanh.util.AppUtils;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
@@ -28,19 +29,25 @@ public class OrderService {
     private final CartService cartService;
     private final VoucherService voucherService;
     private final XuService xuService;
+    private final DeliveryEstimateService deliveryEstimateService;
+    private final ShipperRepository shipperRepository;
 
     public OrderService(CustomerOrderRepository orderRepository,
                         ProductRepository productRepository,
                         CustomerRepository customerRepository,
                         CartService cartService,
                         VoucherService voucherService,
-                        XuService xuService) {
+                        XuService xuService,
+                        DeliveryEstimateService deliveryEstimateService,
+                        ShipperRepository shipperRepository) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.customerRepository = customerRepository;
         this.cartService = cartService;
         this.voucherService = voucherService;
         this.xuService = xuService;
+        this.deliveryEstimateService = deliveryEstimateService;
+        this.shipperRepository = shipperRepository;
     }
 
     @Transactional
@@ -73,6 +80,12 @@ public class OrderService {
         order.setPaymentStatus(PaymentStatus.UNPAID);
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
+
+        DeliveryEstimateService.DeliveryEstimate eta = deliveryEstimateService.estimate(
+                order.getCustomerAddress(), order.getDeliveryMethodValue());
+        order.setEstimatedDistanceKm(eta.distanceKm());
+        order.setEstimatedMinutes(eta.estimatedMinutes());
+        order.setEstimatedDeliveryAt(eta.estimatedDeliveryAt());
 
         long subtotal = 0;
         for (CartItem cartItem : cartItems) {
@@ -246,9 +259,54 @@ public class OrderService {
                     "Thưởng 1% Tạp Hóa Xu cho đơn hàng hoàn thành " + order.getOrderCode());
         }
 
+        if (newStatus == OrderStatus.SHIPPING && order.getShippedAt() == null) {
+            order.setShippedAt(LocalDateTime.now());
+        }
+        if (newStatus == OrderStatus.COMPLETED && order.getDeliveredAt() == null) {
+            order.setDeliveredAt(LocalDateTime.now());
+        }
+
         order.setStatus(newStatus);
         order.setUpdatedAt(LocalDateTime.now());
         return orderRepository.save(order);
+    }
+
+    @Transactional
+    public CustomerOrder assignShipper(Long orderId, Long shipperId) {
+        CustomerOrder order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng #" + orderId));
+        if (shipperId == null) {
+            order.setShipperId(null);
+            order.setShipperName(null);
+        } else {
+            Shipper shipper = shipperRepository.findById(shipperId)
+                    .filter(Shipper::isActive)
+                    .orElseThrow(() -> new IllegalArgumentException("Nhân viên giao hàng không tồn tại hoặc đã khóa."));
+            order.setShipperId(shipper.getId());
+            order.setShipperName(shipper.getFullName() + " (" + shipper.getPhone() + ")");
+            order.setShippingCarrier("Shipper nội bộ: " + shipper.getFullName());
+        }
+        order.setUpdatedAt(LocalDateTime.now());
+        return orderRepository.save(order);
+    }
+
+    @Transactional
+    public CustomerOrder shipperUpdateDelivery(Long orderId, Long shipperId, OrderStatus targetStatus, String failReason) {
+        CustomerOrder order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng #" + orderId));
+        if (order.getShipperId() == null || !order.getShipperId().equals(shipperId)) {
+            throw new IllegalStateException("Bạn không được phân công giao đơn hàng này.");
+        }
+        if (targetStatus == OrderStatus.SHIPPING || targetStatus == OrderStatus.COMPLETED) {
+            return updateStatus(orderId, targetStatus, order.getShippingCarrier());
+        }
+        if (targetStatus == OrderStatus.CANCELLED) {
+            order.setDeliveryFailReason(failReason != null && !failReason.isBlank()
+                    ? failReason.trim() : "Khách không nghe máy / giao hàng thất bại");
+            order.setCancelReason("Shipper báo giao thất bại: " + order.getDeliveryFailReason());
+            return updateStatus(orderId, OrderStatus.CANCELLED, order.getShippingCarrier());
+        }
+        throw new IllegalStateException("Thao tác giao hàng không hợp lệ.");
     }
 
     @Transactional

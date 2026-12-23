@@ -79,10 +79,26 @@
                 Đơn hàng này đã bị hủy.
             </div>
 
-            <div style="font-size: 14px; color: var(--slate-700); margin-bottom: 14px;">
+            <div style="font-size: 14px; color: var(--slate-700); margin-bottom: 14px; line-height: 1.75;">
                 <div><strong>Người nhận:</strong> <span th:text="${order.customerName} + ' — ' + ${order.customerPhone}"></span></div>
                 <div><strong>Địa chỉ:</strong> <span th:text="${order.customerAddress}"></span></div>
-                <div><strong>Thanh toán:</strong> <span th:text="${order.paymentMethod.label}"></span></div>
+                <div>
+                    <strong>Thanh toán:</strong> <span th:text="${order.paymentMethod.label}"></span>
+                    <span class="badge" style="margin-left: 6px;" th:classappend="${order.paymentStatusValue.cssClass}" th:text="${order.paymentStatusValue.label}"></span>
+                </div>
+                <div th:if="${order.estimatedDeliveryAt != null and order.status.name() != 'CANCELLED' and order.status.name() != 'COMPLETED'}">
+                    <strong>⏱️ Dự kiến giao đến:</strong>
+                    <strong style="color: var(--orange-600);" th:text="${#temporals.format(order.estimatedDeliveryAt, 'HH:mm dd/MM/yyyy')}"></strong>
+                    <span th:if="${order.estimatedDistanceKm != null}" style="color: var(--slate-500);"
+                          th:text="' (khoảng ' + ${order.estimatedDistanceKm} + ' km từ kho)'"></span>
+                </div>
+                <div th:if="${!#strings.isEmpty(order.shipperName)}">
+                    <strong>🚚 Shipper phụ trách:</strong> <span style="color: var(--green-700); font-weight: 700;" th:text="${order.shipperName}"></span>
+                </div>
+                <div th:if="${order.shippedAt != null}" style="font-size: 12px; color: var(--slate-500);">
+                    Bắt đầu giao lúc: <strong th:text="${#temporals.format(order.shippedAt, 'HH:mm dd/MM/yyyy')}"></strong>
+                    <span th:if="${order.deliveredAt != null}" th:text="' • Đã giao thành công lúc: ' + ${#temporals.format(order.deliveredAt, 'HH:mm dd/MM/yyyy')}"></span>
+                </div>
             </div>
 
             <div style="border-top: 1px solid var(--slate-200); padding-top: 12px;">

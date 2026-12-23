@@ -9,6 +9,7 @@ import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.repository.ProductRepository;
 import com.taphoaxanh.repository.ProductReviewRepository;
+import com.taphoaxanh.repository.ShipperRepository;
 import com.taphoaxanh.repository.VoucherRepository;
 import com.taphoaxanh.util.AppUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,6 +35,7 @@ public class DataSeeder implements CommandLineRunner {
     private final VoucherRepository voucherRepository;
     private final ProductReviewRepository reviewRepository;
     private final BlogPostRepository blogPostRepository;
+    private final ShipperRepository shipperRepository;
     private final PasswordEncoder passwordEncoder;
     private final JdbcTemplate jdbcTemplate;
 
@@ -49,6 +51,7 @@ public class DataSeeder implements CommandLineRunner {
                       VoucherRepository voucherRepository,
                       ProductReviewRepository reviewRepository,
                       BlogPostRepository blogPostRepository,
+                      ShipperRepository shipperRepository,
                       PasswordEncoder passwordEncoder,
                       JdbcTemplate jdbcTemplate) {
         this.categoryRepository = categoryRepository;
@@ -60,6 +63,7 @@ public class DataSeeder implements CommandLineRunner {
         this.voucherRepository = voucherRepository;
         this.reviewRepository = reviewRepository;
         this.blogPostRepository = blogPostRepository;
+        this.shipperRepository = shipperRepository;
         this.passwordEncoder = passwordEncoder;
         this.jdbcTemplate = jdbcTemplate;
     }
@@ -69,6 +73,7 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         backfillNullVersions();
         seedAdmin();
+        seedShippers();
         seedBankConfig();
         seedSampleCustomers();
         seedVouchers();
@@ -103,6 +108,16 @@ public class DataSeeder implements CommandLineRunner {
             jdbcTemplate.execute("UPDATE orders SET payment_status = 'REFUNDED' WHERE payment_status IS NULL AND status = 'RETURNED'");
             jdbcTemplate.execute("UPDATE orders SET payment_status = 'UNPAID' WHERE payment_status IS NULL");
         } catch (Exception ignored) {
+        }
+    }
+
+    private void seedShippers() {
+        if (shipperRepository.count() == 0) {
+            String hash = passwordEncoder.encode(defaultAdminPassword);
+            shipperRepository.saveAll(List.of(
+                    new Shipper("shipper1", hash, "Nguyễn Văn Giao", "0908111222", "59X3-123.45"),
+                    new Shipper("shipper2", hash, "Trần Minh Tốc", "0908333444", "59X3-678.90")
+            ));
         }
     }
 
