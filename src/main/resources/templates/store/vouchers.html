@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/store-layout :: head('Kho Voucher Khuyến Mãi')}"></head>
+<body>
+
+<div th:replace="~{fragments/store-layout :: header}"></div>
+
+<main class="section">
+    <div class="container" style="max-width: 960px;">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">🎟️ Kho Voucher Tạp Hóa Xanh</h1>
+                <p class="section-sub">Sao chép mã ưu đãi và áp dụng cùng Tạp Hóa Xu để nhận giảm giá đa tầng khi thanh toán</p>
+            </div>
+            <a th:href="@{/}" class="btn btn-primary btn-sm">🛍️ Mua sắm ngay</a>
+        </div>
+
+        <div class="card" th:if="${#lists.isEmpty(vouchers)}" style="text-align: center; padding: 48px 20px;">
+            <h3>Hiện chưa có mã giảm giá nào đang chạy</h3>
+            <p style="color: var(--slate-500); margin-top: 6px;">Hãy quay lại vào các đợt khuyến mãi cuối tuần nhé!</p>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;"
+             th:if="${!#lists.isEmpty(vouchers)}">
+            <div class="card" th:each="v : ${vouchers}"
+                 style="border-left: 5px solid var(--green-600); display: flex; flex-direction: column; justify-content: space-between; gap: 12px;">
+                <div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <span class="badge badge-completed" style="font-size: 14px;" th:text="${v.code}">GIAM10K</span>
+                        <span style="font-size: 12px; color: var(--slate-500);"
+                              th:text="'HSD: ' + (${v.expiryDate != null} ? ${#temporals.format(v.expiryDate, 'dd/MM/yyyy')} : 'Không giới hạn')"></span>
+                    </div>
+                    <div style="font-size: 20px; font-weight: 800; color: var(--orange-600); margin-bottom: 4px;"
+                         th:text="${v.discountType.name() == 'PERCENT'} ? ('Giảm ' + ${v.discountValue} + '%') : ('Giảm ' + ${#numbers.formatInteger(v.discountValue, 1, 'POINT')} + '₫')"></div>
+                    <p style="font-size: 13px; color: var(--slate-600);" th:text="${v.description}"></p>
+                    <div style="font-size: 12px; color: var(--slate-500); margin-top: 8px;">
+                        • Đơn tối thiểu: <strong th:text="${#numbers.formatInteger(v.minOrderAmount, 1, 'POINT')} + '₫'"></strong><br>
+                        • Đã sử dụng: <strong th:text="${v.usedCount} + ' / ' + ${v.usageLimit} + ' lượt'"></strong>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn btn-primary btn-sm" style="flex: 1;"
+                            th:attr="onclick='copyText(\'' + ${v.code} + '\', \'Mã giảm giá\')'">📋 Sao chép mã</button>
+                    <a th:href="@{/cart}" class="btn btn-outline btn-sm">Dùng ngay →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/store-layout :: footer}"></div>
+
+</body>
+</html>

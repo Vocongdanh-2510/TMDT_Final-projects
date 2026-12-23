@@ -63,12 +63,17 @@
                     <strong id="cart-subtotal-amount" th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</strong>
                 </div>
                 <div class="summary-line">
-                    <span>Phí giao hàng</span>
-                    <strong style="color: var(--green-700);">Miễn phí</strong>
+                    <span>Phí giao hàng (Tiêu chuẩn)</span>
+                    <strong id="cart-shipping-fee"
+                            th:style="${totalAmount >= 200000} ? 'color: var(--green-700);' : 'color: var(--slate-700);'"
+                            th:text="${totalAmount >= 200000} ? 'Miễn phí' : '15.000₫'">Miễn phí</strong>
                 </div>
+                <p id="cart-freeship-hint" th:if="${totalAmount < 200000}" style="font-size: 12px; color: var(--green-700); margin: -4px 0 8px;">
+                    💡 Mua thêm <strong th:text="${#numbers.formatInteger(200000 - totalAmount, 1, 'POINT')} + '₫'"></strong> để được miễn phí vận chuyển!
+                </p>
                 <div class="summary-total">
-                    <span>Tổng cộng</span>
-                    <span id="cart-total-amount" th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</span>
+                    <span>Tạm tính sau ship</span>
+                    <span id="cart-total-amount" th:text="${#numbers.formatInteger(totalAmount >= 200000 ? totalAmount : totalAmount + 15000, 1, 'POINT')} + '₫'">0₫</span>
                 </div>
                 <a th:href="@{/checkout}" class="btn btn-orange" style="width: 100%; margin-top: 18px; padding: 13px; font-size: 15px;">
                     Tiến hành thanh toán →

@@ -30,11 +30,11 @@ public class CustomerOrder {
     private String note;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, length = 30, columnDefinition = "VARCHAR(30)")
     private PaymentMethod paymentMethod = PaymentMethod.COD;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 30)
+    @Column(nullable = false, length = 30, columnDefinition = "VARCHAR(30)")
     private OrderStatus status = OrderStatus.PENDING;
 
     @Column(nullable = false)
@@ -48,6 +48,34 @@ public class CustomerOrder {
 
     @Column(length = 40)
     private String voucherCode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30, columnDefinition = "VARCHAR(30)")
+    private DeliveryMethod deliveryMethod = DeliveryMethod.STANDARD;
+
+    @Column
+    private Long shippingFee = 0L;
+
+    @Column(length = 80)
+    private String shippingCarrier;
+
+    @Column
+    private Long xuUsed = 0L;
+
+    @Column
+    private Long xuEarned = 0L;
+
+    @Column(length = 300)
+    private String cancelReason;
+
+    @Column(length = 200)
+    private String returnReason;
+
+    @Column(length = 40)
+    private String refundMethod; // XU or BANK
+
+    @Column(length = 500)
+    private String returnNote;
 
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -172,6 +200,94 @@ public class CustomerOrder {
 
     public void setVoucherCode(String voucherCode) {
         this.voucherCode = voucherCode;
+    }
+
+    public DeliveryMethod getDeliveryMethodValue() {
+        return deliveryMethod != null ? deliveryMethod : DeliveryMethod.STANDARD;
+    }
+
+    public DeliveryMethod getDeliveryMethod() {
+        return deliveryMethod;
+    }
+
+    public void setDeliveryMethod(DeliveryMethod deliveryMethod) {
+        this.deliveryMethod = deliveryMethod;
+    }
+
+    public long getShippingFeeValue() {
+        return shippingFee != null ? shippingFee : 0L;
+    }
+
+    public Long getShippingFee() {
+        return shippingFee;
+    }
+
+    public void setShippingFee(Long shippingFee) {
+        this.shippingFee = shippingFee;
+    }
+
+    public String getShippingCarrier() {
+        return shippingCarrier;
+    }
+
+    public void setShippingCarrier(String shippingCarrier) {
+        this.shippingCarrier = shippingCarrier;
+    }
+
+    public long getXuUsedValue() {
+        return xuUsed != null ? xuUsed : 0L;
+    }
+
+    public Long getXuUsed() {
+        return xuUsed;
+    }
+
+    public void setXuUsed(Long xuUsed) {
+        this.xuUsed = xuUsed;
+    }
+
+    public long getXuEarnedValue() {
+        return xuEarned != null ? xuEarned : 0L;
+    }
+
+    public Long getXuEarned() {
+        return xuEarned;
+    }
+
+    public void setXuEarned(Long xuEarned) {
+        this.xuEarned = xuEarned;
+    }
+
+    public String getCancelReason() {
+        return cancelReason;
+    }
+
+    public void setCancelReason(String cancelReason) {
+        this.cancelReason = cancelReason;
+    }
+
+    public String getReturnReason() {
+        return returnReason;
+    }
+
+    public void setReturnReason(String returnReason) {
+        this.returnReason = returnReason;
+    }
+
+    public String getRefundMethod() {
+        return refundMethod;
+    }
+
+    public void setRefundMethod(String refundMethod) {
+        this.refundMethod = refundMethod;
+    }
+
+    public String getReturnNote() {
+        return returnNote;
+    }
+
+    public void setReturnNote(String returnNote) {
+        this.returnNote = returnNote;
     }
 
     public LocalDateTime getCreatedAt() {

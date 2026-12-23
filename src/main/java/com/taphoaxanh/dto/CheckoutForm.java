@@ -1,5 +1,6 @@
 package com.taphoaxanh.dto;
 
+import com.taphoaxanh.model.DeliveryMethod;
 import com.taphoaxanh.model.PaymentMethod;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -19,6 +20,10 @@ public class CheckoutForm {
     private String note;
 
     private String voucherCode;
+
+    private DeliveryMethod deliveryMethod = DeliveryMethod.STANDARD;
+
+    private long xuToUse = 0L;
 
     private PaymentMethod paymentMethod = PaymentMethod.COD;
 
@@ -60,6 +65,22 @@ public class CheckoutForm {
 
     public void setVoucherCode(String voucherCode) {
         this.voucherCode = voucherCode;
+    }
+
+    public DeliveryMethod getDeliveryMethod() {
+        return deliveryMethod != null ? deliveryMethod : DeliveryMethod.STANDARD;
+    }
+
+    public void setDeliveryMethod(DeliveryMethod deliveryMethod) {
+        this.deliveryMethod = deliveryMethod;
+    }
+
+    public long getXuToUse() {
+        return Math.max(0L, xuToUse);
+    }
+
+    public void setXuToUse(long xuToUse) {
+        this.xuToUse = xuToUse;
     }
 
     public PaymentMethod getPaymentMethod() {

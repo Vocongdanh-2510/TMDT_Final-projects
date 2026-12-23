@@ -44,9 +44,18 @@
                     <div style="font-size: 12px; color: var(--slate-500);"
                          th:text="'Đặt lúc: ' + ${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></div>
                 </div>
-                <div style="display: flex; gap: 8px; align-items: center;">
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                     <span class="badge" th:classappend="${order.status.cssClass}" th:text="${order.status.label}"></span>
                     <a th:href="@{/orders/{code}/invoice(code=${order.orderCode})}" target="_blank" class="btn btn-outline btn-sm">🖨️ Hóa đơn</a>
+                    <form th:if="${order.status.name() == 'PENDING'}"
+                          th:action="@{/orders/{code}/cancel(code=${order.orderCode})}" method="post"
+                          onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');">
+                        <button type="submit" class="btn btn-danger btn-sm">✕ Hủy đơn</button>
+                    </form>
+                    <a th:if="${order.status.name() == 'COMPLETED'}"
+                       th:href="@{/orders/{code}/return(code=${order.orderCode})}" class="btn btn-outline btn-sm" style="color: var(--orange-600);">
+                        ↩️ Đổi trả / Hoàn tiền
+                    </a>
                 </div>
             </div>
 
@@ -84,6 +93,14 @@
                 <div class="summary-line" th:if="${order.discountAmountValue > 0}" style="color: var(--green-700);">
                     <span>Giảm giá (<span th:text="${order.voucherCode}"></span>)</span>
                     <strong th:text="'-' + ${#numbers.formatInteger(order.discountAmountValue, 1, 'POINT')} + '₫'"></strong>
+                </div>
+                <div class="summary-line" th:if="${order.xuUsedValue > 0}" style="color: var(--green-700);">
+                    <span>Giảm bằng Tạp Hóa Xu</span>
+                    <strong th:text="'-' + ${#numbers.formatInteger(order.xuUsedValue, 1, 'POINT')} + '₫'"></strong>
+                </div>
+                <div class="summary-line">
+                    <span th:text="'Phí giao hàng (' + ${order.deliveryMethodValue.label} + ')'">Phí giao hàng</span>
+                    <strong th:text="${order.shippingFeeValue == 0} ? 'Miễn phí' : (${#numbers.formatInteger(order.shippingFeeValue, 1, 'POINT')} + '₫')"></strong>
                 </div>
                 <div class="summary-total" style="font-size: 17px;">
                     <span>Tổng tiền</span>

@@ -92,9 +92,13 @@
             <span>Giảm giá (<span th:text="${order.voucherCode}"></span>)</span>
             <strong th:text="'-' + ${#numbers.formatInteger(order.discountAmountValue, 1, 'POINT')} + '₫'"></strong>
         </div>
+        <div class="totals-row" th:if="${order.xuUsedValue > 0}" style="color: #15803d;">
+            <span>Giảm bằng Tạp Hóa Xu</span>
+            <strong th:text="'-' + ${#numbers.formatInteger(order.xuUsedValue, 1, 'POINT')} + '₫'"></strong>
+        </div>
         <div class="totals-row">
             <span>Phí giao hàng</span>
-            <strong>Miễn phí</strong>
+            <strong th:text="${order.shippingFeeValue == 0} ? 'Miễn phí' : (${#numbers.formatInteger(order.shippingFeeValue, 1, 'POINT')} + '₫')"></strong>
         </div>
         <div class="totals-row totals-grand">
             <span>TỔNG THANH TOÁN</span>

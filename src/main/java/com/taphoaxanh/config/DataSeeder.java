@@ -3,6 +3,7 @@ package com.taphoaxanh.config;
 import com.taphoaxanh.model.*;
 import com.taphoaxanh.repository.AdminUserRepository;
 import com.taphoaxanh.repository.BankConfigRepository;
+import com.taphoaxanh.repository.BlogPostRepository;
 import com.taphoaxanh.repository.CategoryRepository;
 import com.taphoaxanh.repository.CustomerOrderRepository;
 import com.taphoaxanh.repository.CustomerRepository;
@@ -12,6 +13,7 @@ import com.taphoaxanh.repository.VoucherRepository;
 import com.taphoaxanh.util.AppUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +33,9 @@ public class DataSeeder implements CommandLineRunner {
     private final CustomerRepository customerRepository;
     private final VoucherRepository voucherRepository;
     private final ProductReviewRepository reviewRepository;
+    private final BlogPostRepository blogPostRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JdbcTemplate jdbcTemplate;
 
     @Value("${app.admin.default-password:123456}")
     private String defaultAdminPassword;
@@ -44,7 +48,9 @@ public class DataSeeder implements CommandLineRunner {
                       CustomerRepository customerRepository,
                       VoucherRepository voucherRepository,
                       ProductReviewRepository reviewRepository,
-                      PasswordEncoder passwordEncoder) {
+                      BlogPostRepository blogPostRepository,
+                      PasswordEncoder passwordEncoder,
+                      JdbcTemplate jdbcTemplate) {
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.adminUserRepository = adminUserRepository;
@@ -53,12 +59,15 @@ public class DataSeeder implements CommandLineRunner {
         this.customerRepository = customerRepository;
         this.voucherRepository = voucherRepository;
         this.reviewRepository = reviewRepository;
+        this.blogPostRepository = blogPostRepository;
         this.passwordEncoder = passwordEncoder;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        backfillNullVersions();
         seedAdmin();
         seedBankConfig();
         seedSampleCustomers();
@@ -68,6 +77,69 @@ public class DataSeeder implements CommandLineRunner {
         }
         backfillNormalizedProductNames();
         seedSampleReviews();
+        seedBlogPosts();
+    }
+
+    private void backfillNullVersions() {
+        // Migrate legacy H2 ENUM columns on existing DB files to VARCHAR(30) so new enum values (RETURN_REQUESTED, RETURNED) work seamlessly
+        for (String ddl : List.of(
+                "ALTER TABLE orders ALTER COLUMN status VARCHAR(30) NOT NULL",
+                "ALTER TABLE orders ALTER COLUMN payment_method VARCHAR(30) NOT NULL",
+                "ALTER TABLE orders ALTER COLUMN delivery_method VARCHAR(30)"
+        )) {
+            try {
+                jdbcTemplate.execute(ddl);
+            } catch (Exception ignored) {
+                // Safe no-op if column is already compatible or table not yet created
+            }
+        }
+        jdbcTemplate.execute("UPDATE products SET version = 0 WHERE version IS NULL");
+        jdbcTemplate.execute("UPDATE vouchers SET version = 0 WHERE version IS NULL");
+        jdbcTemplate.execute("UPDATE customers SET xu_balance = 5000 WHERE xu_balance IS NULL");
+        jdbcTemplate.execute("UPDATE customers SET checkin_streak = 0 WHERE checkin_streak IS NULL");
+    }
+
+    private void seedBlogPosts() {
+        if (blogPostRepository.count() == 0) {
+            blogPostRepository.saveAll(List.of(
+                    new BlogPost(
+                            "Cách phân biệt Gạo ST25 Ông Cua chuẩn Sóc Trăng khi mua online",
+                            "cach-phan-biet-gao-st25-chuan-soc-trang",
+                            "Mẹo đi chợ",
+                            "gạo st25, mẹo chọn gạo, thực phẩm sạch",
+                            "Hướng dẫn 4 dấu hiệu nhận biết hạt gạo ST25 chính hãng thơm mùi lá dứa, cơm dẻo mềm để nguội vẫn ngon.",
+                            "Gạo ST25 là giống gạo đặc sản Sóc Trăng từng đạt giải Gạo ngon nhất thế giới. Khi chọn mua, bạn nên kiểm tra bao bì có tem chống giả, hạt gạo dài thon, màu trắng trong tự nhiên không bạc bụng.\n\nKhi nấu gạo ST25, chỉ cần vo nhẹ 1–2 lần để giữ lớp cám dinh dưỡng và đổ nước theo tỷ lệ 1 gạo : 1,1 nước. Cơm chín tỏa mùi thơm lá dứa nhẹ nhàng, hạt cơm ráo nhưng dẻo mềm, cực kỳ hợp với các món kho mặn như cá kho tộ chấm nước mắm Nam Ngư.",
+                            "🌾"
+                    ),
+                    new BlogPost(
+                            "5 công thức biến tấu Mì Hảo Hảo Tôm Chua Cay ngon như ngoài tiệm",
+                            "5-cong-thuc-bien-tau-mi-hao-hao-ngon",
+                            "Công thức nấu ăn",
+                            "mì hảo hảo, bữa sáng nhanh, nấu ăn",
+                            "Chỉ tốn 5 phút với trứng lòng đào, phô mai, rau cải hoặc hải sản để nâng tầm gói mì tôm chua cay quốc dân.",
+                            "Mì Hảo Hảo Tôm Chua Cay luôn là 'chân ái' cho những buổi sáng bận rộn hoặc bữa khuya nhanh gọn. Thay vì chỉ úp nước sôi truyền thống, bạn có thể thử:\n\n1. Mì trộn trứng lòng đào & tương ớt Chin-su: Trụng mì vừa chín tới, trộn cùng 1/2 gói muối và chút tương ớt cay nồng.\n2. Mì nấu sữa tươi không đường kiểu Hàn: Thêm 100ml sữa tươi Vinamilk vào nước dùng cho vị béo ngậy bất ngờ.\n3. Mì xào rau cải bò bằm: Giữ sợi mì dai giòn không bị bở bằng cách chần sơ 45 giây rồi xào nhanh với dầu ăn Neptune Light.",
+                            "🍜"
+                    ),
+                    new BlogPost(
+                            "Bí quyết đi chợ tạp hóa online tiết kiệm 20% với Voucher & Tạp Hóa Xu",
+                            "bi-quyet-di-cho-online-tiet-kiem-voi-voucher-xu",
+                            "Kinh nghiệm mua sắm",
+                            "voucher, tích xu, flash sale, tiết kiệm",
+                            "Kết hợp chiến lược giảm giá đa tầng: điểm danh nhận Tạp Hóa Xu mỗi ngày, săn Flash Sale và áp mã GIAM10K / TAPHOA15.",
+                            "Mua sắm tạp hóa trực tuyến tại Tạp Hóa Xanh giúp bạn tiết kiệm cả thời gian di chuyển lẫn chi phí sinh hoạt hằng tháng nếu áp dụng đúng 3 mẹo sau:\n\n• Điểm danh Tạp Hóa Xu mỗi ngày: Nhận từ 100 đến 1.000 Xu/ngày (1 Xu = 1₫) và được hoàn thêm 1% Xu sau mỗi đơn hoàn thành.\n• Tận dụng giảm giá đa tầng: Bạn có thể kết hợp đồng thời Mã giảm giá (như GIAM10K, TAPHOA15) cùng số dư Tạp Hóa Xu ngay tại bước thanh toán.\n• Gom đơn từ 200.000₫ để được miễn phí hoàn toàn phí giao tiêu chuẩn!",
+                            "🪙"
+                    ),
+                    new BlogPost(
+                            "Cách bảo quản nước mắm, dầu ăn và gia vị nhà bếp luôn giữ trọn hương vị",
+                            "cach-bao-quan-gia-vi-nha-bep-dung-cach",
+                            "Mẹo nhà bếp",
+                            "gia vị, nước mắm, dầu ăn, bảo quản",
+                            "Tránh ánh nắng trực tiếp và nhiệt độ cao cạnh bếp gas giúp dầu ăn Neptune và nước mắm Nam Ngư không bị biến chất.",
+                            "Nhiều gia đình có thói quen xếp chai dầu ăn và nước mắm ngay sát bếp nấu cho tiện tay, tuy nhiên nhiệt độ cao sẽ làm dầu ăn nhanh bị oxy hóa và mất dưỡng chất.\n\nHãy cất dầu ăn ở ngăn tủ mát tránh ánh sáng trực tiếp, vặn chặt nắp nước mắm sau mỗi lần dùng để giữ màu cánh gián đẹp mắt, và bảo quản hạt nêm Knorr trong hũ kín để không bị vón cục vào mùa mưa ẩm.",
+                            "🧂"
+                    )
+            ));
+        }
     }
 
     private void seedVouchers() {
@@ -118,8 +190,11 @@ public class DataSeeder implements CommandLineRunner {
 
     private void seedSampleCustomers() {
         if (customerRepository.count() == 0) {
-            customerRepository.save(new Customer("0901234567", "Nguyễn Minh Tuấn", "124 Lê Lợi, Phường Bến Thành, Quận 1, TP.HCM"));
-            customerRepository.save(new Customer("0918765432", "Trần Thị Lan Anh", "45 Nguyễn Văn Cừ, Quận 5, TP.HCM"));
+            Customer c1 = new Customer("0901234567", "Nguyễn Minh Tuấn", "124 Lê Lợi, Phường Bến Thành, Quận 1, TP.HCM");
+            c1.setXuBalance(5000L);
+            Customer c2 = new Customer("0918765432", "Trần Thị Lan Anh", "45 Nguyễn Văn Cừ, Quận 5, TP.HCM");
+            c2.setXuBalance(8500L);
+            customerRepository.saveAll(List.of(c1, c2));
         }
     }
 

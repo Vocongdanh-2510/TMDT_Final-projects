@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/store-layout :: head('Tạp Hóa Xu & Điểm danh mỗi ngày')}"></head>
+<body>
+
+<div th:replace="~{fragments/store-layout :: header}"></div>
+
+<main class="section">
+    <div class="container" style="max-width: 960px;">
+        <div class="alert alert-success" th:if="${successMessage}" th:text="${successMessage}"></div>
+        <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
+
+        <!-- Xu Balance Hero -->
+        <div class="hero-card" style="grid-template-columns: 1.2fr 0.8fr; padding: 30px 34px; margin-bottom: 24px;">
+            <div>
+                <span class="hero-tag">🪙 Chương trình Khách hàng thân thiết • 1 Xu = 1₫</span>
+                <div style="font-size: 40px; font-weight: 800; margin: 6px 0;">
+                    <span th:text="${#numbers.formatInteger(customer.xuBalanceValue, 1, 'POINT')}">0</span> Xu
+                </div>
+                <p style="color: #ecfdf5; font-size: 14px; margin-bottom: 18px;">
+                    Chuỗi điểm danh hiện tại: <strong th:text="${customer.checkinStreakValue} + ' ngày'">0 ngày</strong> •
+                    Dùng Xu giảm tiền trực tiếp chung với Voucher khi thanh toán!
+                </p>
+                <form th:action="@{/xu/checkin}" method="post">
+                    <button type="submit" class="btn btn-orange" th:disabled="${customer.hasCheckedInToday()}"
+                            style="padding: 12px 24px; font-size: 15px;">
+                        <span th:if="${!customer.hasCheckedInToday()}"
+                              th:text="'🎁 Điểm danh hôm nay (+' + ${todayReward} + ' Xu)'">Điểm danh</span>
+                        <span th:if="${customer.hasCheckedInToday()}">✅ Đã điểm danh hôm nay</span>
+                    </button>
+                </form>
+            </div>
+            <div style="background: rgba(255,255,255,0.14); border-radius: 16px; padding: 18px; font-size: 13px; line-height: 1.9;">
+                <strong style="font-size: 15px; display: block; margin-bottom: 6px;">💡 Cách kiếm thêm Tạp Hóa Xu:</strong>
+                • Điểm danh hằng ngày: <strong>+100 → +1.000 Xu</strong><br>
+                • Hoàn thành đơn hàng: <strong>Hoàn 1% giá trị đơn</strong><br>
+                • Hoàn tiền đổi trả nhanh về ví Xu: <strong>100% giá trị</strong>
+            </div>
+        </div>
+
+        <!-- Weekly Check-in Schedule -->
+        <div class="card" style="margin-bottom: 24px;">
+            <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 14px;">📅 Lịch thưởng điểm danh trong tuần</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px;">
+                <div th:each="d : ${#numbers.sequence(1, 7)}"
+                     th:style="${todayDayOfWeek == d} ? 'background: var(--green-50); border: 2px solid var(--green-600);' : 'background: var(--slate-100); border: 1px solid var(--slate-200);'"
+                     style="border-radius: 12px; padding: 12px 8px; text-align: center;">
+                    <div style="font-size: 12px; font-weight: 700; color: var(--slate-600);"
+                         th:text="${d == 7 ? 'Chủ nhật' : 'Thứ ' + (d + 1)}">Thứ 2</div>
+                    <div style="font-size: 17px; font-weight: 800; color: var(--orange-600); margin-top: 4px;"
+                         th:text="${d == 7 ? '+1.000' : (d >= 5 ? '+300' : (d >= 3 ? '+200' : '+100'))} + ' Xu'">+100 Xu</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Xu Ledger History -->
+        <div class="card">
+            <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 14px;">📜 Sổ cái giao dịch Tạp Hóa Xu</h2>
+            <p th:if="${#lists.isEmpty(transactions)}" style="color: var(--slate-500); font-size: 14px;">
+                Chưa có giao dịch Xu nào. Hãy bấm nút Điểm danh hôm nay để nhận những đồng Xu đầu tiên nhé!
+            </p>
+            <div class="table-wrap" th:if="${!#lists.isEmpty(transactions)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Loại</th>
+                        <th>Nội dung</th>
+                        <th>Biến động</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tx : ${transactions}">
+                        <td style="font-size: 13px;" th:text="${#temporals.format(tx.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                        <td><span class="badge badge-shipping" th:text="${tx.type}"></span></td>
+                        <td th:text="${tx.description}"></td>
+                        <td>
+                            <strong th:style="${tx.amount >= 0} ? 'color: var(--green-700);' : 'color: var(--red-600);'"
+                                    th:text="(${tx.amount >= 0} ? '+' : '') + ${#numbers.formatInteger(tx.amount, 1, 'POINT')} + ' Xu'"></strong>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/store-layout :: footer}"></div>
+
+</body>
+</html>

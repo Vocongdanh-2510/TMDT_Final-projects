@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/store-layout :: head('Flash Sale Giờ Vàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/store-layout :: header}"></div>
+
+<main class="section">
+    <div class="container">
+        <div class="hero-card" style="background: linear-gradient(125deg, #dc2626 0%, #ea580c 60%, #f59e0b 100%); margin-bottom: 26px; padding: 30px 36px;">
+            <div>
+                <span class="hero-tag">⚡ DEAL SỐC GIỚI HẠN TRONG NGÀY</span>
+                <h1 class="hero-title" style="margin-bottom: 8px;">🔥 FLASH SALE ĐANG DIỄN RA</h1>
+                <p style="color: #fff7ed; font-size: 15px;">Săn ngay các mặt hàng tạp hóa thiết yếu giảm giá trực tiếp — kết hợp thêm Voucher & Tạp Hóa Xu để tiết kiệm tối đa!</p>
+            </div>
+            <div style="text-align: center; background: rgba(255,255,255,0.16); border-radius: 16px; padding: 18px;">
+                <div style="font-size: 13px; font-weight: 700; margin-bottom: 8px;">KẾT THÚC SAU</div>
+                <div id="flash-countdown" style="font-size: 32px; font-weight: 800; letter-spacing: 0.08em;">00 : 00 : 00</div>
+            </div>
+        </div>
+
+        <div class="product-grid">
+            <div class="product-card" th:each="p : ${deals}">
+                <a th:href="@{/product/{id}(id=${p.id})}" class="product-thumb">
+                    <span class="discount-tag" style="background: #dc2626;" th:text="'⚡ -' + ${p.discountPercent} + '%'">-15%</span>
+                    <img th:src="${p.imageUrl}" th:alt="${p.name}">
+                </a>
+                <div class="product-body">
+                    <div class="product-cat" th:text="${p.category.name}">Danh mục</div>
+                    <a th:href="@{/product/{id}(id=${p.id})}" class="product-name" th:text="${p.name}">Tên SP</a>
+                    <div class="product-price-row">
+                        <span class="price-current" th:text="${#numbers.formatInteger(p.price, 1, 'POINT')} + '₫'">0₫</span>
+                        <span class="price-old" th:if="${p.originalPrice != null}"
+                              th:text="${#numbers.formatInteger(p.originalPrice, 1, 'POINT')} + '₫'"></span>
+                    </div>
+                    <div style="font-size: 12px; color: #dc2626; font-weight: 700; margin-bottom: 10px;"
+                         th:text="'🔥 Còn lại: ' + ${p.stock} + ' ' + ${p.unit}"></div>
+                    <div class="product-footer">
+                        <button type="button" class="btn btn-orange" th:disabled="${p.outOfStock}"
+                                th:attr="onclick='addToCart(' + ${p.id} + ', 1)'">
+                            <span th:text="${p.outOfStock} ? 'Hết suất' : '⚡ Mua ngay'">⚡ Mua ngay</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/store-layout :: footer}"></div>
+<script>
+    (function tickCountdown() {
+        const el = document.getElementById('flash-countdown');
+        if (!el) return;
+        const now = new Date();
+        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+        const diff = Math.max(0, Math.floor((end - now) / 1000));
+        const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+        const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+        const s = String(diff % 60).padStart(2, '0');
+        el.textContent = `${h} : ${m} : ${s}`;
+        setTimeout(tickCountdown, 1000);
+    })();
+</script>
+</body>
+</html>

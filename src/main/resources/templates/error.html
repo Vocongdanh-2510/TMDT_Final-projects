@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="vi">
-<head th:replace="~{fragments/store-layout :: head('Không tìm thấy trang')}"></head>
+<head th:replace="~{fragments/store-layout :: head(${status == 404} ? 'Không tìm thấy trang' : (${status != null} ? 'Lỗi ' + ${status} : 'Đã xảy ra lỗi'))}"></head>
 <body>
 
 <div th:replace="~{fragments/store-layout :: header}"></div>

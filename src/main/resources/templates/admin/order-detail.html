@@ -80,19 +80,41 @@
                     <em th:text="${order.note}"></em>
                 </div>
 
+                <div class="summary-line">
+                    <span>Giao hàng</span>
+                    <strong th:text="${order.deliveryMethodValue.label}"></strong>
+                </div>
+                <div class="summary-line" th:if="${!#strings.isEmpty(order.shippingCarrier)}">
+                    <span>Đơn vị vận chuyển</span>
+                    <strong th:text="${order.shippingCarrier}"></strong>
+                </div>
+                <div class="summary-line" th:if="${!#strings.isEmpty(order.returnReason)}" style="color: var(--red-600);">
+                    <span>Yêu cầu đổi trả</span>
+                    <strong th:text="${order.returnReason} + ' (Hoàn: ' + ${order.refundMethod} + ')'"></strong>
+                </div>
+
                 <hr style="border: none; border-top: 1px solid var(--slate-200); margin: 18px 0;">
 
                 <form th:action="@{/admin/orders/{id}/status(id=${order.id})}" method="post">
                     <div class="form-group">
-                        <label for="status">Cập nhật trạng thái đơn hàng</label>
+                        <label for="shippingCarrier">Đơn vị vận chuyển / Shipper</label>
+                        <select id="shippingCarrier" name="shippingCarrier" class="form-select">
+                            <option value="">-- Chọn nhà vận chuyển --</option>
+                            <option th:each="c : ${carriers}" th:value="${c}" th:text="${c}"
+                                    th:selected="${order.shippingCarrier == c}"></option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="status">Cập nhật trạng thái đơn hàng (State Machine)</label>
                         <select id="status" name="status" class="form-select">
                             <option th:each="st : ${allStatuses}" th:value="${st}" th:text="${st.label}"
+                                    th:if="${order.status.canTransitionTo(st)}"
                                     th:selected="${order.status == st}"></option>
                         </select>
                     </div>
                     <button type="submit" class="btn btn-primary" style="width: 100%;">✅ Cập nhật trạng thái</button>
                     <p style="font-size: 12px; color: var(--slate-500); margin-top: 8px;">
-                        Lưu ý: Chuyển sang <strong>Đã hủy</strong> sẽ tự động hoàn lại số lượng tồn kho cho sản phẩm.
+                        Lưu ý: Chuyển sang <strong>Hoàn thành</strong> tự cộng 1% Tạp Hóa Xu cho khách; chuyển sang <strong>Đã hủy / Đã hoàn trả</strong> tự hoàn kho & hoàn Xu.
                     </p>
                 </form>
             </div>

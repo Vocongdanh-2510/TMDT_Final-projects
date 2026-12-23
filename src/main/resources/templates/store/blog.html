@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{fragments/store-layout :: head('Blog Mẹo Đi Chợ & Nấu Ăn')}"></head>
+<body>
+
+<div th:replace="~{fragments/store-layout :: header}"></div>
+
+<main class="section">
+    <div class="container">
+        <div class="section-header">
+            <div>
+                <h1 class="section-title">📰 Blog Tạp Hóa Xanh — Mẹo Đi Chợ & Nấu Ăn</h1>
+                <p class="section-sub">Chia sẻ kinh nghiệm chọn thực phẩm sạch, công thức nấu ăn nhanh và bí quyết săn ưu đãi</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a th:href="@{/blog}" class="btn btn-sm" th:classappend="${#strings.isEmpty(selectedCategory)} ? 'btn-primary' : 'btn-outline'">Tất cả</a>
+                <a th:href="@{/blog(category='Mẹo đi chợ')}" class="btn btn-sm" th:classappend="${selectedCategory == 'Mẹo đi chợ'} ? 'btn-primary' : 'btn-outline'">Mẹo đi chợ</a>
+                <a th:href="@{/blog(category='Công thức nấu ăn')}" class="btn btn-sm" th:classappend="${selectedCategory == 'Công thức nấu ăn'} ? 'btn-primary' : 'btn-outline'">Công thức nấu ăn</a>
+                <a th:href="@{/blog(category='Kinh nghiệm mua sắm')}" class="btn btn-sm" th:classappend="${selectedCategory == 'Kinh nghiệm mua sắm'} ? 'btn-primary' : 'btn-outline'">Kinh nghiệm mua sắm</a>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+            <article class="card" th:each="post : ${posts}" style="display: flex; flex-direction: column; gap: 10px;">
+                <div style="background: var(--green-50); border-radius: 12px; padding: 26px; text-align: center; font-size: 46px;"
+                     th:text="${post.coverEmoji}">📰</div>
+                <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--slate-500);">
+                    <span class="badge badge-completed" th:text="${post.category}">Danh mục</span>
+                    <span th:text="'👁️ ' + ${post.viewCount} + ' lượt xem'">0</span>
+                </div>
+                <a th:href="@{/blog/{slug}(slug=${post.slug})}"
+                   style="font-size: 17px; font-weight: 800; color: var(--slate-900); line-height: 1.35;"
+                   th:text="${post.title}">Tiêu đề</a>
+                <p style="font-size: 13px; color: var(--slate-600); flex: 1;" th:text="${post.excerpt}"></p>
+                <a th:href="@{/blog/{slug}(slug=${post.slug})}" class="btn btn-outline btn-sm">Đọc chi tiết →</a>
+            </article>
+        </div>
+    </div>
+</main>
+
+<div th:replace="~{fragments/store-layout :: footer}"></div>
+
+</body>
+</html>

@@ -17,7 +17,8 @@
 
         <div class="alert alert-error" th:if="${errorMessage}" th:text="${errorMessage}"></div>
 
-        <form th:action="@{/checkout}" method="post" class="two-col-layout">
+        <form th:action="@{/checkout}" method="post" class="two-col-layout"
+              onsubmit="const b=this.querySelector('button[type=submit]'); if(b){b.disabled=true; b.textContent='⏳ Đang xử lý đơn hàng...';}">
             <div class="card">
                 <!-- Auto-loaded Customer Delivery Info -->
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
@@ -39,6 +40,19 @@
                     <input type="text" id="note" name="note" class="form-input"
                            placeholder="Ví dụ: Gọi trước 15 phút, giao giờ hành chính...">
                 </div>
+
+                <h3 style="font-size: 17px; font-weight: 800; margin: 22px 0 12px;">🚚 Hình thức giao hàng</h3>
+                <label class="payment-option" th:each="dm, idx : ${deliveryMethods}">
+                    <input type="radio" name="deliveryMethod" th:value="${dm}" th:checked="${idx.first}" onchange="applyVoucher()">
+                    <div style="flex: 1;">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <strong th:text="${dm.label}">Giao tiêu chuẩn</strong>
+                            <strong style="color: var(--orange-600);"
+                                    th:text="${dm.calculateFee(totalAmount) == 0} ? 'Miễn phí' : (${#numbers.formatInteger(dm.calculateFee(totalAmount), 1, 'POINT')} + '₫')"></strong>
+                        </div>
+                        <div style="font-size: 12px; color: var(--slate-500);" th:text="${dm.description}"></div>
+                    </div>
+                </label>
 
                 <h3 style="font-size: 17px; font-weight: 800; margin: 22px 0 12px;">Phương thức thanh toán</h3>
 
@@ -112,6 +126,21 @@
                     </div>
                 </div>
 
+                <!-- Tạp Hóa Xu Multi-tier Discount Box -->
+                <div style="border-top: 1px solid var(--slate-200); padding-top: 12px; margin-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <label for="xuToUseInput" style="font-size: 13px; font-weight: 700;">🪙 Dùng Tạp Hóa Xu (1 Xu = 1₫)</label>
+                        <span style="font-size: 12px; color: var(--green-700); font-weight: 700;"
+                              th:text="'Số dư: ' + ${#numbers.formatInteger(customer.xuBalanceValue, 1, 'POINT')} + ' Xu'"></span>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="number" id="xuToUseInput" name="xuToUse" class="form-input" min="0"
+                               th:max="${customer.xuBalanceValue}" value="0" style="flex: 1;" onchange="applyVoucher()">
+                        <button type="button" class="btn btn-outline btn-sm"
+                                th:attr="onclick='document.getElementById(\'xuToUseInput\').value=' + ${customer.xuBalanceValue} + '; applyVoucher()'">Dùng hết</button>
+                    </div>
+                </div>
+
                 <div class="summary-line">
                     <span>Tạm tính</span>
                     <strong th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</strong>
@@ -120,13 +149,18 @@
                     <span>Giảm giá Voucher</span>
                     <strong id="checkout-discount-amount">-0₫</strong>
                 </div>
+                <div class="summary-line" id="checkout-xu-row" style="display: none; color: var(--green-700);">
+                    <span>Giảm bằng Tạp Hóa Xu</span>
+                    <strong id="checkout-xu-amount">-0₫</strong>
+                </div>
                 <div class="summary-line">
                     <span>Phí vận chuyển</span>
-                    <strong style="color: var(--green-700);">Miễn phí</strong>
+                    <strong id="checkout-shipping-fee" style="color: var(--green-700);"
+                            th:text="${shippingFee == 0} ? 'Miễn phí' : (${#numbers.formatInteger(shippingFee, 1, 'POINT')} + '₫')">Miễn phí</strong>
                 </div>
                 <div class="summary-total">
                     <span>Tổng thanh toán</span>
-                    <span id="checkout-final-amount" th:text="${#numbers.formatInteger(totalAmount, 1, 'POINT')} + '₫'">0₫</span>
+                    <span id="checkout-final-amount" th:text="${#numbers.formatInteger(grandTotal, 1, 'POINT')} + '₫'">0₫</span>
                 </div>
 
                 <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 18px; padding: 14px; font-size: 15px;">

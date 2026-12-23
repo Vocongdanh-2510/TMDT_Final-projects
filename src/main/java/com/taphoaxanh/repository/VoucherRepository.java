@@ -20,4 +20,8 @@ public interface VoucherRepository extends JpaRepository<Voucher, Long> {
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE Voucher v SET v.usedCount = v.usedCount + 1 WHERE v.id = :id AND v.active = true AND (v.usageLimit <= 0 OR v.usedCount < v.usageLimit)")
     int incrementUsedCountIfAvailable(@Param("id") Long id);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE Voucher v SET v.usedCount = v.usedCount - 1 WHERE UPPER(v.code) = UPPER(:code) AND v.usedCount > 0")
+    int decrementUsedCountByCode(@Param("code") String code);
 }

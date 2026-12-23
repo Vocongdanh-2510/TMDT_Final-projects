@@ -63,16 +63,24 @@ public class AdminOrderController {
         model.addAttribute("activePage", "orders");
         model.addAttribute("order", order);
         model.addAttribute("allStatuses", OrderStatus.values());
+        model.addAttribute("carriers", List.of(
+                "Shipper nội bộ Tạp Hóa Xanh (Hỏa tốc 2h)",
+                "GHN - Giao Hàng Nhanh",
+                "GHTK - Giao Hàng Tiết Kiệm",
+                "J&T Express",
+                "Viettel Post"
+        ));
         return "admin/order-detail";
     }
 
     @PostMapping("/orders/{id}/status")
     public String updateOrderStatus(@PathVariable Long id,
                                     @RequestParam OrderStatus status,
+                                    @RequestParam(required = false) String shippingCarrier,
                                     @RequestParam(required = false, defaultValue = "detail") String returnTo,
                                     RedirectAttributes ra) {
         try {
-            orderService.updateStatus(id, status);
+            orderService.updateStatus(id, status, shippingCarrier);
             ra.addFlashAttribute("successMessage", "Đã cập nhật trạng thái đơn hàng sang: " + status.getLabel());
         } catch (Exception ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());

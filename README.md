@@ -94,25 +94,30 @@ flowchart LR
 | 7 | **Thanh toán nhanh 1 chạm + Mã giảm giá (Voucher)** | `/checkout`, `POST /api/voucher/apply` | Tự động điền Họ tên, SĐT, Địa chỉ từ tài khoản đã xác thực OTP (không cần nhập lại). Hỗ trợ áp dụng Voucher (`GIAM10K`, `TAPHOA15`) tính giảm giá trực tiếp bằng AJAX và **tự động trừ tồn kho** khi đặt đơn. |
 | 8 | **Thanh toán chuyển khoản tự sinh mã VietQR** | `/checkout`, `/order-success/{orderCode}` | Hỗ trợ **COD** và **Chuyển khoản VietQR**: tự động sinh mã QR theo cấu hình ngân hàng (mặc định **TPBank `0766959252` — `VO CONG DANH`**), tự động điền đúng **số tiền sau giảm giá** và **Tên khách hàng + Mã đơn (`THX-...`)** trong nội dung chuyển khoản, kèm nút sao chép nhanh. |
 | 9 | **In hóa đơn / Lưu PDF (Khách hàng)** | `/orders/{orderCode}/invoice` | Mở trang hóa đơn chuẩn in ấn (`@media print`) gồm chi tiết mặt hàng, giảm giá Voucher, tổng thanh toán và mã VietQR. |
-| 10 | **Tra cứu trạng thái đơn hàng** | `/orders/track` | Tra cứu bằng **Mã đơn hàng (`THX-...`)** hoặc **Số điện thoại**, hiển thị thanh tiến trình (`Chờ xác nhận → Đang giao → Hoàn thành / Đã hủy`) và chi tiết hóa đơn. |
-| 11 | **Trang thông báo lỗi thân thiện** | `/error` | Thay thế Whitelabel Error Page bằng giao diện tiếng Việt gọn đẹp kèm nút quay về Trang chủ / Admin. |
+| 10 | **Tra cứu đơn, Tự hủy & Đổi trả/Hoàn tiền** | `/orders/track`, `/orders/{code}/cancel`, `/orders/{code}/return` | Tra cứu bằng **Mã đơn + SĐT** (hoặc tự hiện khi đăng nhập OTP); hỗ trợ **khách tự hủy đơn** khi còn Chờ xác nhận và **gửi yêu cầu Đổi trả/Hoàn tiền** (hoàn vào ví Tạp Hóa Xu hoặc chuyển khoản ngân hàng) cho đơn Hoàn thành. |
+| 11 | **Tạp Hóa Xu (Gamification & Giảm giá đa tầng)** | `/xu`, `POST /xu/checkin` | Điểm danh hằng ngày nhận **+100 → +1.000 Xu**, hoàn **1% Xu** mỗi đơn hoàn thành, xem sổ cái giao dịch và **dùng Xu trừ tiền chung với Voucher** (`1 Xu = 1₫`). |
+| 12 | **Kho Voucher & Flash Sale Giờ Vàng** | `/vouchers`, `/flash-sale` | Xem toàn bộ mã khuyến mãi kèm nút sao chép nhanh; trang Flash Sale đếm ngược thời gian thực hiển thị các sản phẩm đang giảm giá sâu. |
+| 13 | **Blog Mẹo đi chợ, Bình luận & Social Share** | `/blog`, `/blog/{slug}`, `/product/{id}` | Bài viết chia sẻ mẹo đi chợ/nấu ăn có lọc danh mục, tăng lượt xem, bình luận (yêu cầu đăng nhập) và cụm nút chia sẻ MXH (Facebook, X/Twitter, Copy link). |
+| 14 | **Liên hệ Phản hồi & Trợ lý Chatbot CSKH 24/7** | `/contact`, `POST /api/chat/assist` | Form gửi khiếu nại/góp ý (Admin xử lý tại `/admin/support`) và bong bóng **Trợ lý CSKH nổi** trả lời nhanh phí ship, voucher, Xu, đổi trả và gợi ý sản phẩm trực tiếp. |
+| 15 | **Trang thông báo lỗi thân thiện** | `/error` | Thay thế Whitelabel Error Page bằng giao diện tiếng Việt gọn đẹp. |
 
 ---
 
 ### B. Trang Quản trị viên (Admin Panel — `/admin`)
-> Toàn bộ đường dẫn `/admin/**` được bảo vệ bởi `AdminAuthInterceptor` (xác thực phiên `HttpSession`, mật khẩu băm `SHA-256 + Salt`).
+> Toàn bộ đường dẫn `/admin/**` được bảo vệ bởi `Spring Security` + `AdminAuthInterceptor` (xác thực phiên `HttpSession` có xoay vòng sessionId, mật khẩu băm **`BCryptPasswordEncoder(10)`**, bật **CSRF** & **Rate Limiting**).
 
 | STT | Module quản trị | Đường dẫn | Chức năng chi tiết |
 |---|---|---|---|
-| 1 | **Đăng nhập / Đăng xuất Admin** | `/admin/login`, `/admin/logout` | Xác thực quản trị viên với tài khoản mặc định `admin` / `123456`. |
-| 2 | **Tổng quan & Biểu đồ (Dashboard)** | `/admin` | - 4 thẻ thống kê nhanh: **Doanh thu hoàn thành**, **Đơn hàng mới (Chờ xác nhận)**, **Tổng sản phẩm**, **Cảnh báo hàng sắp hết (`≤ 10`)**.<br>- **Biểu đồ cột Doanh thu 7 ngày gần nhất** & **Biểu đồ tròn Cơ cấu trạng thái đơn** (Chart.js).<br>- Bảng cảnh báo tồn kho thấp & danh sách đơn hàng gần đây. |
-| 3 | **Quản lý Sản phẩm & Tồn kho** | `/admin/products`, `/new`, `/{id}/edit`, `/{id}/stock`, `/{id}/toggle-active`, `/{id}/delete` | - **CRUD đầy đủ** sản phẩm (tên, giá bán, giá gốc khuyến mãi, đơn vị tính, tồn kho, danh mục, nổi bật).<br>- **Tải ảnh trực tiếp từ máy tính** (lưu tại `/uploads/**`) hoặc nhập URL.<br>- **Cập nhật nhanh tồn kho** ngay trên bảng danh sách.<br>- **Bật / Tắt trạng thái Đang bán / Đang ẩn** bằng 1 cú nhấp chuột.<br>- Lọc sản phẩm theo tên và danh mục. |
-| 4 | **Quản lý Danh mục** | `/admin/categories`, `/save`, `/{id}/delete` | Thêm, sửa, đổi biểu tượng emoji, sắp xếp thứ tự hiển thị và xóa danh mục (có kiểm tra ràng buộc nếu danh mục đang chứa sản phẩm). |
-| 5 | **Quản lý Đơn hàng, In hóa đơn & Xuất Excel** | `/admin/orders`, `/{id}`, `/{id}/status`, `/{id}/invoice`, `/export` | - Lọc đơn theo trạng thái hoặc theo SĐT khách hàng.<br>- Xem chi tiết đơn hàng & cập nhật trạng thái (`Chờ xác nhận → Đang giao → Hoàn thành / Đã hủy`).<br>- **Tự động hoàn lại tồn kho** khi hủy đơn và trừ lại nếu mở lại đơn.<br>- **🖨️ In hóa đơn / Lưu PDF** chuẩn in ấn.<br>- **📊 Xuất Excel (CSV chuẩn UTF-8 BOM)** toàn bộ danh sách đơn hàng. |
-| 6 | **Quản lý Mã giảm giá (Voucher)** | `/admin/vouchers`, `/save`, `/{id}/toggle`, `/{id}/delete` | Tạo mã khuyến mãi giảm tiền trực tiếp (VNĐ) hoặc giảm phần trăm (%), cấu hình đơn tối thiểu, mức giảm tối đa, giới hạn lượt dùng, ngày hết hạn và bật/tắt nhanh. |
-| 7 | **Quản lý Khách hàng** | `/admin/customers` | Tổng hợp khách hàng đã đặt mua (gom theo SĐT), thống kê tổng số đơn, tổng chi tiêu (VNĐ), ngày đặt gần nhất, tìm kiếm theo tên/SĐT và nút **Xem đơn** lọc thẳng lịch sử mua hàng. |
-| 8 | **Cấu hình Ngân hàng & VietQR** | `/admin/bank-config` | Chọn ngân hàng (14 ngân hàng phổ biến: TPBank, Vietcombank, MB Bank, Techcombank, VietinBank, BIDV, ACB...), nhập STK, tên chủ tài khoản (tự chuẩn hóa chữ hoa không dấu), chọn mẫu QR và **xem trước mã VietQR thực tế** ngay trên trang. |
-| 9 | **Tài khoản Quản trị & Đổi mật khẩu** | `/admin/account`, `/admin/account/password` | Xem thông tin tài khoản Admin đang đăng nhập và đổi mật khẩu bảo mật (xác nhận mật khẩu hiện tại, tối thiểu 6 ký tự). |
+| 1 | **Đăng nhập / Đăng xuất Admin** | `/admin/login`, `/admin/logout` | Xác thực quản trị viên với tài khoản mặc định `admin` / `123456` (có Rate Limit chống brute-force). |
+| 2 | **Tổng quan & Biểu đồ (Dashboard)** | `/admin` | - 4 thẻ thống kê nhanh: **Doanh thu hoàn thành**, **Đơn hàng mới (Chờ xác nhận)**, **Tổng sản phẩm**, **Cảnh báo hàng sắp hết (`≤ 10`)**.<br>- **Biểu đồ cột Doanh thu 7 ngày gần nhất** & **Biểu đồ tròn Cơ cấu trạng thái đơn** (Chart.js, tổng hợp bằng SQL).<br>- Bảng cảnh báo tồn kho thấp & danh sách đơn hàng gần đây. |
+| 3 | **Quản lý Sản phẩm & Tồn kho** | `/admin/products`, `/new`, `/{id}/edit`, `/{id}/stock`, `/{id}/toggle-active`, `/{id}/delete` | - **CRUD đầy đủ** sản phẩm (tên, giá bán, giá gốc khuyến mãi, đơn vị tính, tồn kho, danh mục, nổi bật).<br>- **Tải ảnh an toàn từ máy tính** (chỉ nhận PNG/JPG/WEBP kèm kiểm tra magic bytes, chặn `.svg`).<br>- **Cập nhật nhanh tồn kho** & **Bật / Tắt trạng thái bán** bằng 1 cú nhấp chuột. |
+| 4 | **Quản lý Danh mục** | `/admin/categories`, `/save`, `/{id}/delete` | Thêm, sửa, đổi biểu tượng emoji, sắp xếp thứ tự hiển thị và xóa danh mục (kiểm tra ràng buộc nếu còn sản phẩm). |
+| 5 | **Quản lý Đơn hàng, Vận chuyển, Đổi trả, In & Xuất Excel** | `/admin/orders`, `/{id}`, `/{id}/status`, `/{id}/invoice`, `/export` | - Chọn **Đơn vị vận chuyển** (GHN, GHTK, J&T, Viettel Post, Shipper nội bộ).<br>- Kiểm soát **State Machine** (`Chờ xác nhận → Đang giao → Hoàn thành → Chờ duyệt đổi trả → Đã hoàn trả / Đã hủy`), tự động thưởng 1% Xu khi Hoàn thành, tự hoàn kho & hoàn Xu khi Hủy/Trả hàng.<br>- **🖨️ In hóa đơn / Lưu PDF** & **📊 Xuất Excel (CSV UTF-8 BOM)**. |
+| 6 | **Quản lý Mã giảm giá (Voucher)** | `/admin/vouchers`, `/save`, `/{id}/toggle`, `/{id}/delete` | Tạo mã khuyến mãi giảm tiền trực tiếp (VNĐ) hoặc giảm phần trăm (%), đơn tối thiểu, giảm tối đa, giới hạn lượt dùng, ngày hết hạn. |
+| 7 | **Quản lý Khách hàng** | `/admin/customers` | Tổng hợp khách hàng bằng SQL `GROUP BY` SĐT, thống kê tổng đơn, tổng chi tiêu (VNĐ) và xem lịch sử đơn. |
+| 8 | **Phản hồi & Khiếu nại CSKH** | `/admin/support`, `/{id}/reply` | Tiếp nhận, phản hồi và đánh dấu hoàn tất các góp ý/khiếu nại từ trang `/contact`. |
+| 9 | **Cấu hình Ngân hàng & VietQR** | `/admin/bank-config` | Chọn 1 trong 14 ngân hàng VN, STK, tên chủ tài khoản, mẫu QR và xem trước mã VietQR thực tế. |
+| 10 | **Tài khoản Quản trị & Đổi mật khẩu** | `/admin/account`, `/admin/account/password` | Xem thông tin tài khoản Admin và đổi mật khẩu bảo mật (BCrypt). |
 
 ---
 

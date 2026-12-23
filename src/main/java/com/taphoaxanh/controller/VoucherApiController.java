@@ -2,6 +2,7 @@ package com.taphoaxanh.controller;
 
 import com.taphoaxanh.dto.VoucherApplyRequest;
 import com.taphoaxanh.model.Customer;
+import com.taphoaxanh.model.DeliveryMethod;
 import com.taphoaxanh.model.Voucher;
 import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.service.CartService;
@@ -42,51 +43,54 @@ public class VoucherApiController {
     public ResponseEntity<Map<String, Object>> applyVoucher(@Valid @RequestBody VoucherApplyRequest body,
                                                             HttpSession session) {
         long subtotal = cartService.getTotalAmount(session);
+        DeliveryMethod deliveryMethod = body.getDeliveryMethod();
+        long shippingFee = deliveryMethod.calculateFee(subtotal);
         String code = body.getCode() == null ? "" : body.getCode().trim();
-        Map<String, Object> res = new LinkedHashMap<>();
 
+        Customer customer = null;
         String customerName = "KHACH HANG";
         Object idObj = session.getAttribute(CustomerAuthController.CUSTOMER_SESSION_KEY);
         if (idObj instanceof Long id) {
-            Customer c = customerRepository.findById(id).orElse(null);
-            if (c != null && c.getFullName() != null) {
-                customerName = c.getFullName();
+            customer = customerRepository.findById(id).orElse(null);
+            if (customer != null && customer.getFullName() != null) {
+                customerName = customer.getFullName();
             }
         }
         String transferContent = AppUtils.toAsciiUpper(customerName) + " THANH TOAN";
 
-        if (code.isEmpty()) {
-            res.put("success", true);
-            res.put("message", "Đã bỏ mã giảm giá.");
-            res.put("code", "");
-            res.put("subtotal", subtotal);
-            res.put("discountAmount", 0L);
-            res.put("finalAmount", subtotal);
-            res.put("vietQrUrl", vietQrService.buildQrImageUrl(subtotal, transferContent));
-            return ResponseEntity.ok(res);
+        long voucherDiscount = 0L;
+        String appliedCode = "";
+        boolean voucherOk = true;
+        String message = "Đã cập nhật tổng thanh toán.";
+
+        if (!code.isEmpty()) {
+            try {
+                Voucher voucher = voucherService.validateAndGet(code, subtotal);
+                voucherDiscount = voucher.calculateDiscount(subtotal);
+                appliedCode = voucher.getCode();
+                message = "Áp dụng mã \"" + voucher.getCode() + "\" thành công!";
+            } catch (IllegalArgumentException ex) {
+                voucherOk = false;
+                message = ex.getMessage();
+            }
         }
 
-        try {
-            Voucher voucher = voucherService.validateAndGet(code, subtotal);
-            long discount = voucher.calculateDiscount(subtotal);
-            long finalAmount = Math.max(0, subtotal - discount);
+        long afterVoucher = Math.max(0, subtotal - voucherDiscount);
+        long availableXu = customer != null ? customer.getXuBalanceValue() : 0L;
+        long xuDiscount = Math.min(Math.min(body.getXuToUse(), availableXu), afterVoucher);
+        long finalAmount = Math.max(0, afterVoucher - xuDiscount) + shippingFee;
 
-            res.put("success", true);
-            res.put("message", "Áp dụng mã \"" + voucher.getCode() + "\" thành công!");
-            res.put("code", voucher.getCode());
-            res.put("subtotal", subtotal);
-            res.put("discountAmount", discount);
-            res.put("finalAmount", finalAmount);
-            res.put("vietQrUrl", vietQrService.buildQrImageUrl(finalAmount, transferContent));
-            return ResponseEntity.ok(res);
-        } catch (IllegalArgumentException ex) {
-            res.put("success", false);
-            res.put("message", ex.getMessage());
-            res.put("subtotal", subtotal);
-            res.put("discountAmount", 0L);
-            res.put("finalAmount", subtotal);
-            res.put("vietQrUrl", vietQrService.buildQrImageUrl(subtotal, transferContent));
-            return ResponseEntity.badRequest().body(res);
-        }
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("success", voucherOk);
+        res.put("message", message);
+        res.put("code", appliedCode);
+        res.put("subtotal", subtotal);
+        res.put("shippingFee", shippingFee);
+        res.put("discountAmount", voucherDiscount);
+        res.put("xuDiscount", xuDiscount);
+        res.put("finalAmount", finalAmount);
+        res.put("vietQrUrl", vietQrService.buildQrImageUrl(finalAmount, transferContent));
+
+        return voucherOk ? ResponseEntity.ok(res) : ResponseEntity.badRequest().body(res);
     }
 }

@@ -61,6 +61,13 @@ public class VoucherService {
     }
 
     @Transactional
+    public void releaseUsage(String voucherCode) {
+        if (voucherCode != null && !voucherCode.isBlank()) {
+            voucherRepository.decrementUsedCountByCode(voucherCode.trim());
+        }
+    }
+
+    @Transactional
     public Voucher save(Voucher form) {
         Voucher target = (form.getId() != null)
                 ? voucherRepository.findById(form.getId()).orElseGet(Voucher::new)

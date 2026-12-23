@@ -73,6 +73,7 @@
                                     <input type="hidden" name="returnTo" value="list">
                                     <select name="status" class="form-select" style="padding: 6px 8px; font-size: 12px;">
                                         <option th:each="st : ${allStatuses}" th:value="${st}" th:text="${st.label}"
+                                                th:if="${o.status.canTransitionTo(st)}"
                                                 th:selected="${o.status == st}"></option>
                                     </select>
                                     <button type="submit" class="btn btn-primary btn-sm">Lưu</button>

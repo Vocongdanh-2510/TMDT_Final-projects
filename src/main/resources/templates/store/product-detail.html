@@ -64,6 +64,14 @@
                     <a th:href="@{/cart}" class="btn btn-outline">Xem giỏ hàng</a>
                 </div>
 
+                <!-- Real Social Share Buttons -->
+                <div style="display: flex; align-items: center; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--slate-200); flex-wrap: wrap;">
+                    <span style="font-size: 13px; font-weight: 700; color: var(--slate-600);">Chia sẻ sản phẩm:</span>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="shareProduct('facebook')">📘 Facebook</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="shareProduct('twitter')">🐦 X / Twitter</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="shareProduct('copy')">🔗 Sao chép link</button>
+                </div>
+
                 <div class="alert alert-error" th:if="${product.outOfStock}" style="margin-top: 16px;">
                     Sản phẩm này hiện đang tạm hết hàng. Vui lòng quay lại sau hoặc chọn mặt hàng tương tự bên dưới.
                 </div>

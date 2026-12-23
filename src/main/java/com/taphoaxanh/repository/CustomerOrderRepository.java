@@ -30,12 +30,15 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM CustomerOrder o WHERE o.status = :status")
     long sumTotalAmountByStatus(@Param("status") OrderStatus status);
 
-    @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM CustomerOrder o WHERE o.status <> com.taphoaxanh.model.OrderStatus.CANCELLED")
+    @Query("""
+            SELECT COALESCE(SUM(o.totalAmount), 0) FROM CustomerOrder o
+            WHERE o.status NOT IN (com.taphoaxanh.model.OrderStatus.CANCELLED, com.taphoaxanh.model.OrderStatus.RETURNED)
+            """)
     long sumTotalActiveRevenue();
 
     @Query("""
             SELECT COALESCE(SUM(o.totalAmount), 0) FROM CustomerOrder o
-            WHERE o.status <> com.taphoaxanh.model.OrderStatus.CANCELLED
+            WHERE o.status NOT IN (com.taphoaxanh.model.OrderStatus.CANCELLED, com.taphoaxanh.model.OrderStatus.RETURNED)
               AND o.createdAt >= :start AND o.createdAt < :end
             """)
     long sumActiveRevenueBetween(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
@@ -46,7 +49,7 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
                 o.customerPhone,
                 MAX(o.customerAddress),
                 COUNT(o.id),
-                COALESCE(SUM(CASE WHEN o.status <> com.taphoaxanh.model.OrderStatus.CANCELLED THEN o.totalAmount ELSE 0 END), 0),
+                COALESCE(SUM(CASE WHEN o.status NOT IN (com.taphoaxanh.model.OrderStatus.CANCELLED, com.taphoaxanh.model.OrderStatus.RETURNED) THEN o.totalAmount ELSE 0 END), 0),
                 MAX(o.createdAt)
             )
             FROM CustomerOrder o

@@ -2,12 +2,9 @@ package com.taphoaxanh.service;
 
 import com.taphoaxanh.dto.CartItem;
 import com.taphoaxanh.dto.CheckoutForm;
-import com.taphoaxanh.model.CustomerOrder;
-import com.taphoaxanh.model.OrderItem;
-import com.taphoaxanh.model.OrderStatus;
-import com.taphoaxanh.model.Product;
-import com.taphoaxanh.model.Voucher;
+import com.taphoaxanh.model.*;
 import com.taphoaxanh.repository.CustomerOrderRepository;
+import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.repository.ProductRepository;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
@@ -26,17 +23,23 @@ public class OrderService {
 
     private final CustomerOrderRepository orderRepository;
     private final ProductRepository productRepository;
+    private final CustomerRepository customerRepository;
     private final CartService cartService;
     private final VoucherService voucherService;
+    private final XuService xuService;
 
     public OrderService(CustomerOrderRepository orderRepository,
                         ProductRepository productRepository,
+                        CustomerRepository customerRepository,
                         CartService cartService,
-                        VoucherService voucherService) {
+                        VoucherService voucherService,
+                        XuService xuService) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
+        this.customerRepository = customerRepository;
         this.cartService = cartService;
         this.voucherService = voucherService;
+        this.xuService = xuService;
     }
 
     @Transactional
@@ -53,16 +56,16 @@ public class OrderService {
         order.setCustomerAddress(form.getCustomerAddress().trim());
         order.setNote(form.getNote() != null ? form.getNote().trim() : "");
         order.setPaymentMethod(form.getPaymentMethod());
+        order.setDeliveryMethod(form.getDeliveryMethod());
         order.setStatus(OrderStatus.PENDING);
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
 
-        long total = 0;
+        long subtotal = 0;
         for (CartItem cartItem : cartItems) {
             Product product = productRepository.findById(cartItem.getProductId())
                     .orElseThrow(() -> new IllegalStateException("Sản phẩm không tồn tại: " + cartItem.getProductName()));
 
-            // Atomic conditional stock decrement to prevent overselling under concurrent requests
             int updatedRows = productRepository.decrementStockIfAvailable(product.getId(), cartItem.getQuantity());
             if (updatedRows == 0) {
                 throw new IllegalStateException("Sản phẩm \"" + product.getName() + "\" không đủ số lượng tồn kho (hiện còn "
@@ -78,19 +81,34 @@ public class OrderService {
             item.setQuantity(cartItem.getQuantity());
             item.setSubtotal(product.getPrice() * cartItem.getQuantity());
             order.addItem(item);
-            total += item.getSubtotal();
+            subtotal += item.getSubtotal();
         }
 
-        order.setSubtotalAmount(total);
-        long discount = 0;
+        order.setSubtotalAmount(subtotal);
+        long shippingFee = form.getDeliveryMethod().calculateFee(subtotal);
+        order.setShippingFee(shippingFee);
+
+        // Layer 1: Voucher discount
+        long voucherDiscount = 0;
         if (form.getVoucherCode() != null && !form.getVoucherCode().isBlank()) {
-            Voucher voucher = voucherService.validateAndGet(form.getVoucherCode(), total);
-            discount = voucher.calculateDiscount(total);
+            Voucher voucher = voucherService.validateAndGet(form.getVoucherCode(), subtotal);
+            voucherDiscount = voucher.calculateDiscount(subtotal);
             order.setVoucherCode(voucher.getCode());
             voucherService.markUsed(voucher);
         }
-        order.setDiscountAmount(discount);
-        order.setTotalAmount(Math.max(0, total - discount));
+        order.setDiscountAmount(voucherDiscount);
+
+        // Layer 2: Tạp Hóa Xu multi-tier discount (1 Xu = 1₫)
+        long afterVoucher = Math.max(0, subtotal - voucherDiscount);
+        long xuUsed = 0;
+        if (form.getXuToUse() > 0) {
+            Customer customer = customerRepository.findByPhone(order.getCustomerPhone()).orElse(null);
+            xuUsed = xuService.spendXu(customer, form.getXuToUse(), afterVoucher, order.getOrderCode());
+        }
+        order.setXuUsed(xuUsed);
+
+        long grandTotal = Math.max(0, afterVoucher - xuUsed) + shippingFee;
+        order.setTotalAmount(grandTotal);
         CustomerOrder saved = orderRepository.save(order);
         cartService.clearCart(session);
         return saved;
@@ -111,9 +129,6 @@ public class OrderService {
         return orderRepository.findByOrderCodeIgnoreCase(orderCode);
     }
 
-    /**
-     * Privacy-safe guest order lookup: requires BOTH exact orderCode AND matching customer phone.
-     */
     public Optional<CustomerOrder> trackOrderForGuest(String orderCode, String phone) {
         if (orderCode == null || orderCode.isBlank() || phone == null || phone.isBlank()) {
             return Optional.empty();
@@ -131,13 +146,44 @@ public class OrderService {
     }
 
     @Transactional
+    public CustomerOrder cancelOrderByCustomer(CustomerOrder order, String reason) {
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new IllegalStateException("Chỉ có thể tự hủy đơn khi đơn đang ở trạng thái Chờ xác nhận.");
+        }
+        order.setCancelReason(reason != null && !reason.isBlank() ? reason.trim() : "Khách hàng tự hủy đơn");
+        return updateStatus(order.getId(), OrderStatus.CANCELLED, null);
+    }
+
+    @Transactional
+    public CustomerOrder requestReturn(CustomerOrder order, String reason, String refundMethod, String note) {
+        if (order.getStatus() != OrderStatus.COMPLETED) {
+            throw new IllegalStateException("Chỉ có thể gửi yêu cầu đổi trả/hoàn tiền cho đơn hàng đã Hoàn thành.");
+        }
+        order.setReturnReason(reason != null ? reason.trim() : "Sản phẩm không đúng mô tả");
+        order.setRefundMethod("BANK".equalsIgnoreCase(refundMethod) ? "BANK" : "XU");
+        order.setReturnNote(note != null ? note.trim() : "");
+        order.setStatus(OrderStatus.RETURN_REQUESTED);
+        order.setUpdatedAt(LocalDateTime.now());
+        return orderRepository.save(order);
+    }
+
+    @Transactional
     public CustomerOrder updateStatus(Long orderId, OrderStatus newStatus) {
+        return updateStatus(orderId, newStatus, null);
+    }
+
+    @Transactional
+    public CustomerOrder updateStatus(Long orderId, OrderStatus newStatus, String shippingCarrier) {
         CustomerOrder order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng #" + orderId));
 
+        if (shippingCarrier != null && !shippingCarrier.isBlank()) {
+            order.setShippingCarrier(shippingCarrier.trim());
+        }
+
         OrderStatus oldStatus = order.getStatus();
         if (oldStatus == newStatus) {
-            return order;
+            return orderRepository.save(order);
         }
 
         if (!oldStatus.canTransitionTo(newStatus)) {
@@ -145,13 +191,32 @@ public class OrderService {
                     + "\" sang \"" + newStatus.getLabel() + "\".");
         }
 
-        // Restore stock atomically when an active order is cancelled
-        if (newStatus == OrderStatus.CANCELLED) {
+        // Restore stock, voucher quota & spent Xu when cancelled or returned
+        if (newStatus == OrderStatus.CANCELLED || newStatus == OrderStatus.RETURNED) {
             for (OrderItem item : order.getItems()) {
                 if (item.getProduct() != null) {
                     productRepository.incrementStock(item.getProduct().getId(), item.getQuantity());
                 }
             }
+            if (newStatus == OrderStatus.CANCELLED) {
+                voucherService.releaseUsage(order.getVoucherCode());
+                if (order.getXuUsedValue() > 0) {
+                    xuService.creditXu(order.getCustomerPhone(), order.getXuUsedValue(), "REFUND",
+                            "Hoàn Tạp Hóa Xu do hủy đơn " + order.getOrderCode());
+                }
+            }
+            if (newStatus == OrderStatus.RETURNED && "XU".equalsIgnoreCase(order.getRefundMethod())) {
+                xuService.creditXu(order.getCustomerPhone(), order.getTotalAmount(), "REFUND",
+                        "Hoàn tiền đơn trả hàng " + order.getOrderCode() + " vào ví Tạp Hóa Xu");
+            }
+        }
+
+        // Reward 1% Tạp Hóa Xu when an order transitions to COMPLETED for the first time
+        if (oldStatus == OrderStatus.SHIPPING && newStatus == OrderStatus.COMPLETED && order.getXuEarnedValue() == 0) {
+            long rewardXu = Math.max(100L, Math.round(order.getTotalAmount() * 0.01));
+            order.setXuEarned(rewardXu);
+            xuService.creditXu(order.getCustomerPhone(), rewardXu, "ORDER_REWARD",
+                    "Thưởng 1% Tạp Hóa Xu cho đơn hàng hoàn thành " + order.getOrderCode());
         }
 
         order.setStatus(newStatus);

@@ -22,7 +22,7 @@ public class Product {
     private String nameNormalized;
 
     @Version
-    private Long version;
+    private Long version = 0L;
 
     @Column(nullable = false, unique = true, length = 200)
     private String slug;

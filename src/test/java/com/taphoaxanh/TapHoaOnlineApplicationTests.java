@@ -231,7 +231,42 @@ class TapHoaOnlineApplicationTests {
         mockMvc.perform(get("/admin/orders/export").session(adminSession)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/vouchers").session(adminSession)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/customers").session(adminSession)).andExpect(status().isOk());
+        mockMvc.perform(get("/admin/support").session(adminSession)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/bank-config").session(adminSession)).andExpect(status().isOk());
         mockMvc.perform(get("/admin/account").session(adminSession)).andExpect(status().isOk());
+    }
+
+    @Test
+    void engagementPagesXuCheckinReturnFlowAndChatApiWork() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        Customer c = customerRepository.findByPhone("0901234567").orElseThrow();
+        session.setAttribute(CustomerAuthController.CUSTOMER_SESSION_KEY, c.getId());
+
+        // Public engagement pages
+        mockMvc.perform(get("/vouchers").session(session)).andExpect(status().isOk());
+        mockMvc.perform(get("/flash-sale").session(session)).andExpect(status().isOk());
+        mockMvc.perform(get("/blog").session(session)).andExpect(status().isOk());
+        mockMvc.perform(get("/blog/cach-phan-biet-gao-st25-chuan-soc-trang").session(session)).andExpect(status().isOk());
+        mockMvc.perform(get("/contact").session(session)).andExpect(status().isOk());
+
+        // Tạp Hóa Xu dashboard & daily check-in
+        mockMvc.perform(get("/xu").session(session)).andExpect(status().isOk());
+        mockMvc.perform(post("/xu/checkin").with(csrf()).session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/xu"));
+
+        // Chatbot Assistant API
+        mockMvc.perform(post("/api/chat/assist")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"mi hao hao\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.products").isNotEmpty());
+
+        // Return/Refund page on completed order owned by 0901234567
+        CustomerOrder completed = orderRepository.findByStatusOrderByCreatedAtDesc(OrderStatus.COMPLETED)
+                .stream().filter(o -> o.getCustomerPhone().equals("0901234567")).findFirst().orElseThrow();
+        mockMvc.perform(get("/orders/" + completed.getOrderCode() + "/return").session(session))
+                .andExpect(status().isOk());
     }
 }

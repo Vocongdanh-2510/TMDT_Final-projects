@@ -2,6 +2,7 @@ package com.taphoaxanh.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -20,6 +21,14 @@ public class Customer {
 
     @Column(length = 350)
     private String address;
+
+    @Column
+    private Long xuBalance = 0L;
+
+    private LocalDate lastCheckinDate;
+
+    @Column
+    private Integer checkinStreak = 0;
 
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -71,6 +80,42 @@ public class Customer {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public long getXuBalanceValue() {
+        return xuBalance != null ? xuBalance : 0L;
+    }
+
+    public Long getXuBalance() {
+        return xuBalance;
+    }
+
+    public void setXuBalance(Long xuBalance) {
+        this.xuBalance = xuBalance;
+    }
+
+    public LocalDate getLastCheckinDate() {
+        return lastCheckinDate;
+    }
+
+    public void setLastCheckinDate(LocalDate lastCheckinDate) {
+        this.lastCheckinDate = lastCheckinDate;
+    }
+
+    public int getCheckinStreakValue() {
+        return checkinStreak != null ? checkinStreak : 0;
+    }
+
+    public Integer getCheckinStreak() {
+        return checkinStreak;
+    }
+
+    public void setCheckinStreak(Integer checkinStreak) {
+        this.checkinStreak = checkinStreak;
+    }
+
+    public boolean hasCheckedInToday() {
+        return lastCheckinDate != null && lastCheckinDate.equals(LocalDate.now());
     }
 
     public LocalDateTime getCreatedAt() {

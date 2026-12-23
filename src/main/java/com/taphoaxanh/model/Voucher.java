@@ -57,7 +57,7 @@ public class Voucher {
     private boolean active = true;
 
     @Version
-    private Long version;
+    private Long version = 0L;
 
     public Voucher() {
     }
