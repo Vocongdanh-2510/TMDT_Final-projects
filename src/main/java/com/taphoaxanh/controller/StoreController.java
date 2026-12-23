@@ -23,7 +23,7 @@ import java.util.Set;
 @Controller
 public class StoreController {
 
-    private static final String RECENT_ORDERS_SESSION_KEY = "RECENT_ORDER_CODES";
+    public static final String RECENT_ORDERS_SESSION_KEY = "RECENT_ORDER_CODES";
 
     private final CatalogService catalogService;
     private final CartService cartService;
@@ -111,6 +111,10 @@ public class StoreController {
         Product product = catalogService.findProductById(id).orElse(null);
         if (product == null) {
             return "redirect:/";
+        }
+        if (rating < 1 || rating > 5) {
+            ra.addFlashAttribute("errorMessage", "Số sao đánh giá phải từ 1 đến 5.");
+            return "redirect:/product/" + id;
         }
         if (comment == null || comment.isBlank()) {
             ra.addFlashAttribute("errorMessage", "Vui lòng nhập nội dung nhận xét.");
@@ -204,7 +208,7 @@ public class StoreController {
         form.setCustomerAddress(customer.getAddress());
         form.setPaymentMethod(paymentMethod);
         form.setDeliveryMethod(deliveryMethod);
-        form.setXuToUse(xuToUse);
+        form.setXuToUse(Math.max(0L, xuToUse));
         form.setNote(note);
         form.setVoucherCode(voucherCode);
 
@@ -238,15 +242,20 @@ public class StoreController {
                                  @RequestParam(required = false) String reason,
                                  HttpSession session,
                                  RedirectAttributes ra) {
+        Customer customer = getLoggedInCustomer(session);
+        if (customer == null) {
+            ra.addFlashAttribute("errorMessage", "Vui lòng đăng nhập OTP bằng số điện thoại đặt hàng để hủy đơn.");
+            return "redirect:/login?next=/orders/track";
+        }
         CustomerOrder order = orderService.findByOrderCode(orderCode).orElse(null);
         if (order == null) {
             ra.addFlashAttribute("errorMessage", "Không tìm thấy đơn hàng.");
             return "redirect:/orders/track";
         }
-        assertOrderAccessAllowed(order, session);
+        assertAuthenticatedOrderOwner(order, customer);
         try {
             orderService.cancelOrderByCustomer(order, reason);
-            ra.addFlashAttribute("successMessage", "Đã hủy đơn hàng " + orderCode + " thành công (tồn kho & Xu đã được hoàn lại).");
+            ra.addFlashAttribute("successMessage", "Đã hủy đơn hàng " + orderCode + " thành công (tồn kho, Voucher & Xu đã được hoàn lại).");
         } catch (IllegalStateException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
         }
@@ -255,12 +264,17 @@ public class StoreController {
 
     @GetMapping("/orders/{orderCode}/return")
     public String returnOrderPage(@PathVariable String orderCode, HttpSession session, Model model, RedirectAttributes ra) {
+        Customer customer = getLoggedInCustomer(session);
+        if (customer == null) {
+            ra.addFlashAttribute("errorMessage", "Vui lòng đăng nhập OTP bằng số điện thoại đặt hàng để gửi yêu cầu đổi trả.");
+            return "redirect:/login?next=/orders/track";
+        }
         CustomerOrder order = orderService.findByOrderCode(orderCode).orElse(null);
         if (order == null) {
             ra.addFlashAttribute("errorMessage", "Không tìm thấy đơn hàng.");
             return "redirect:/orders/track";
         }
-        assertOrderAccessAllowed(order, session);
+        assertAuthenticatedOrderOwner(order, customer);
         model.addAttribute("order", order);
         return "store/order-return";
     }
@@ -272,12 +286,17 @@ public class StoreController {
                                       @RequestParam(required = false) String note,
                                       HttpSession session,
                                       RedirectAttributes ra) {
+        Customer customer = getLoggedInCustomer(session);
+        if (customer == null) {
+            ra.addFlashAttribute("errorMessage", "Vui lòng đăng nhập OTP bằng số điện thoại đặt hàng để gửi yêu cầu đổi trả.");
+            return "redirect:/login?next=/orders/track";
+        }
         CustomerOrder order = orderService.findByOrderCode(orderCode).orElse(null);
         if (order == null) {
             ra.addFlashAttribute("errorMessage", "Không tìm thấy đơn hàng.");
             return "redirect:/orders/track";
         }
-        assertOrderAccessAllowed(order, session);
+        assertAuthenticatedOrderOwner(order, customer);
         try {
             orderService.requestReturn(order, reason, refundMethod, note);
             ra.addFlashAttribute("successMessage",
@@ -363,6 +382,12 @@ public class StoreController {
             model.addAttribute("searched", false);
         }
         return "store/order-track";
+    }
+
+    private void assertAuthenticatedOrderOwner(CustomerOrder order, Customer customer) {
+        if (customer == null || !customer.getPhone().equals(order.getCustomerPhone())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Bạn không có quyền thao tác trên đơn hàng này.");
+        }
     }
 
     private void assertOrderAccessAllowed(CustomerOrder order, HttpSession session) {

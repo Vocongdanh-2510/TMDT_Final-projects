@@ -6,8 +6,10 @@ import com.taphoaxanh.repository.BlogPostRepository;
 import com.taphoaxanh.repository.CustomerRepository;
 import com.taphoaxanh.repository.SupportTicketRepository;
 import com.taphoaxanh.service.CatalogService;
+import com.taphoaxanh.service.RateLimiterService;
 import com.taphoaxanh.service.VoucherService;
 import com.taphoaxanh.service.XuService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -29,6 +31,7 @@ public class EngagementController {
     private final BlogPostRepository blogPostRepository;
     private final BlogCommentRepository blogCommentRepository;
     private final SupportTicketRepository supportTicketRepository;
+    private final RateLimiterService rateLimiterService;
 
     public EngagementController(XuService xuService,
                                 VoucherService voucherService,
@@ -36,7 +39,8 @@ public class EngagementController {
                                 CustomerRepository customerRepository,
                                 BlogPostRepository blogPostRepository,
                                 BlogCommentRepository blogCommentRepository,
-                                SupportTicketRepository supportTicketRepository) {
+                                SupportTicketRepository supportTicketRepository,
+                                RateLimiterService rateLimiterService) {
         this.xuService = xuService;
         this.voucherService = voucherService;
         this.catalogService = catalogService;
@@ -44,6 +48,7 @@ public class EngagementController {
         this.blogPostRepository = blogPostRepository;
         this.blogCommentRepository = blogCommentRepository;
         this.supportTicketRepository = supportTicketRepository;
+        this.rateLimiterService = rateLimiterService;
     }
 
     // ==================== TẠP HÓA XU & DAILY CHECK-IN ====================
@@ -161,9 +166,15 @@ public class EngagementController {
     @PostMapping("/contact")
     public String submitContact(@Valid @ModelAttribute("ticket") SupportTicket ticket,
                                 BindingResult bindingResult,
+                                HttpServletRequest request,
                                 RedirectAttributes ra) {
         if (bindingResult.hasErrors()) {
             return "store/contact";
+        }
+        String ip = request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
+        if (!rateLimiterService.allowRequest("contact:" + ip, 5, 300)) {
+            ra.addFlashAttribute("errorMessage", "Bạn đã gửi quá nhiều yêu cầu liên hệ. Vui lòng thử lại sau ít phút.");
+            return "redirect:/contact";
         }
         ticket.setStatus("OPEN");
         supportTicketRepository.save(ticket);

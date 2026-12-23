@@ -77,7 +77,8 @@ public class VoucherApiController {
 
         long afterVoucher = Math.max(0, subtotal - voucherDiscount);
         long availableXu = customer != null ? customer.getXuBalanceValue() : 0L;
-        long xuDiscount = Math.min(Math.min(body.getXuToUse(), availableXu), afterVoucher);
+        long requestedXu = Math.max(0L, body.getXuToUse());
+        long xuDiscount = Math.min(Math.min(requestedXu, availableXu), afterVoucher);
         long finalAmount = Math.max(0, afterVoucher - xuDiscount) + shippingFee;
 
         Map<String, Object> res = new LinkedHashMap<>();

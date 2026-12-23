@@ -150,9 +150,11 @@ public class CustomerAuthController {
     }
 
     @GetMapping("/logout")
-    public String logout(HttpSession session, RedirectAttributes ra) {
+    public String logout(HttpServletRequest request, HttpSession session, RedirectAttributes ra) {
         session.removeAttribute(CUSTOMER_SESSION_KEY);
         session.removeAttribute(PENDING_OTP_PHONE);
+        session.removeAttribute(StoreController.RECENT_ORDERS_SESSION_KEY);
+        request.changeSessionId();
         ra.addFlashAttribute("successMessage", "Bạn đã đăng xuất tài khoản.");
         return "redirect:/";
     }

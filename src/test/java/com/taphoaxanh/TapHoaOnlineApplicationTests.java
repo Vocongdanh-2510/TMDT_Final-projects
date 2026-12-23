@@ -269,4 +269,37 @@ class TapHoaOnlineApplicationTests {
         mockMvc.perform(get("/orders/" + completed.getOrderCode() + "/return").session(session))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void guestCannotCancelOrReturnOrderAndLogoutClearsOrderAccess() throws Exception {
+        CustomerOrder sampleOrder = orderRepository.findAll().get(0);
+        MockHttpSession guestSession = new MockHttpSession();
+
+        // Guest can read order status when providing exact orderCode + phone
+        mockMvc.perform(get("/orders/track")
+                        .param("orderCode", sampleOrder.getOrderCode())
+                        .param("phone", sampleOrder.getCustomerPhone())
+                        .session(guestSession))
+                .andExpect(status().isOk());
+
+        // Even after tracking, guest MUST NOT be able to cancel or request return without OTP login
+        mockMvc.perform(post("/orders/" + sampleOrder.getOrderCode() + "/cancel")
+                        .with(csrf())
+                        .session(guestSession))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?next=/orders/track"));
+
+        mockMvc.perform(get("/orders/" + sampleOrder.getOrderCode() + "/return")
+                        .session(guestSession))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?next=/orders/track"));
+
+        // Logout clears RECENT_ORDERS_SESSION_KEY so subsequent guest cannot open invoice
+        mockMvc.perform(get("/logout").session(guestSession))
+                .andExpect(status().is3xxRedirection());
+
+        mockMvc.perform(get("/orders/" + sampleOrder.getOrderCode() + "/invoice")
+                        .session(guestSession))
+                .andExpect(status().isForbidden());
+    }
 }

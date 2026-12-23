@@ -47,14 +47,18 @@
                 <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
                     <span class="badge" th:classappend="${order.status.cssClass}" th:text="${order.status.label}"></span>
                     <a th:href="@{/orders/{code}/invoice(code=${order.orderCode})}" target="_blank" class="btn btn-outline btn-sm">🖨️ Hóa đơn</a>
-                    <form th:if="${order.status.name() == 'PENDING'}"
+                    <form th:if="${isLoggedInCustomer and order.status.name() == 'PENDING'}"
                           th:action="@{/orders/{code}/cancel(code=${order.orderCode})}" method="post"
                           onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');">
                         <button type="submit" class="btn btn-danger btn-sm">✕ Hủy đơn</button>
                     </form>
-                    <a th:if="${order.status.name() == 'COMPLETED'}"
+                    <a th:if="${isLoggedInCustomer and order.status.name() == 'COMPLETED'}"
                        th:href="@{/orders/{code}/return(code=${order.orderCode})}" class="btn btn-outline btn-sm" style="color: var(--orange-600);">
                         ↩️ Đổi trả / Hoàn tiền
+                    </a>
+                    <a th:if="${!isLoggedInCustomer and (order.status.name() == 'PENDING' or order.status.name() == 'COMPLETED')}"
+                       th:href="@{/login(next='/orders/track')}" class="btn btn-outline btn-sm" style="color: var(--slate-600);">
+                        🔐 Đăng nhập OTP để hủy / đổi trả
                     </a>
                 </div>
             </div>
